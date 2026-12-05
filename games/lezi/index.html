@@ -2,23 +2,176 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>乐子大乱斗 · 群魔乱舞</title>
-<style>
-  *{margin:0;padding:0;box-sizing:border-box;}
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#05040a">
+<title>乐子大乱斗 · 手机横屏版</title>
+<style>:root{--u:1vh;}
+@supports (height:100dvh){:root{--u:1dvh;}}
+
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{width:100%;height:100%;background:#05040a;overflow:hidden;
-    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans SC",sans-serif;
-    -webkit-font-smoothing:antialiased;user-select:none;}
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+    -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;
+    -webkit-touch-callout:none;overscroll-behavior:none;touch-action:manipulation;}
   #stage{position:fixed;inset:0;display:grid;place-items:center;
     background:radial-gradient(circle at 50% 35%,#161030 0%,#05040a 72%);}
-  #wrap{position:relative;width:min(100vw,calc(100vh * 16 / 9));aspect-ratio:16/9;
-    box-shadow:0 0 120px rgba(120,80,255,.22),0 0 0 1px rgba(255,255,255,.06);}
-  canvas{display:block;width:100%;height:100%;}
+  #wrap{position:relative;
+    --w:min(100vw,calc(var(--u) * 177.78));
+    width:var(--w);
+    height:calc(var(--w) * 9 / 16);
+    box-shadow:0 0 120px rgba(120,80,255,.22);}
+  canvas{display:block;width:100%;height:100%;touch-action:manipulation;}
+
+  /* ---------- 低血红晕 ---------- */
+  #vig{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;
+    background:radial-gradient(ellipse at 50% 64%,transparent 48%,rgba(232,52,46,.88) 100%);
+    transition:opacity .18s linear;}
+
+  /* ---------- 触屏手柄 ---------- */
+  #pad{position:absolute;inset:0;z-index:20;display:none;pointer-events:none;}
+  #pad.on{display:block;}
+  #pad .grp{position:absolute;inset:0;}
+  #pad .g2{display:none;}
+  #pad.duo .g2{display:block;}
+
+  /* 摇杆 */
+  .stick{position:absolute;border-radius:50%;
+    background:radial-gradient(circle at 50% 42%,rgba(90,90,125,.42),rgba(14,14,24,.62) 74%);
+    border:.55vh solid #0a0a12;
+    box-shadow:inset 0 .9vh calc(var(--u) * 1.8) rgba(0,0,0,.62),
+               inset 0 -.5vh 0 rgba(255,255,255,.06),
+               0 0 0 .32vh rgba(255,255,255,.07);
+    transition:opacity .12s;}
+  .stick.active{opacity:.98;}
+  .knob{position:absolute;left:50%;top:50%;width:44%;height:44%;
+    margin:-22% 0 0 -22%;border-radius:50%;
+    background:radial-gradient(circle at 50% 36%,#76769a,#33334a 74%);
+    border:.5vh solid #0a0a12;
+    box-shadow:inset 0 .5vh 0 rgba(255,255,255,.32),
+               inset 0 -.6vh 0 rgba(0,0,0,.46),
+               0 .55vh 0 #0a0a12;
+    will-change:transform;}
+
+  /* 动作键 */
+  .mb{position:absolute;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:900;line-height:1;color:#0a0a12;
+    border:.55vh solid #0a0a12;
+    box-shadow:inset 0 .75vh 0 rgba(255,255,255,.40),
+               inset 0 -.9vh 0 rgba(0,0,0,.30),
+               0 .72vh 0 #0a0a12;
+    text-shadow:0 .18vh 0 rgba(255,255,255,.55);
+    transition:transform .07s ease-out,box-shadow .07s ease-out,filter .1s;}
+  .mb::after{content:'';position:absolute;inset:11%;border-radius:50%;
+    border:.32vh solid rgba(0,0,0,.20);}
+  .mb.down{transform:translateY(.55vh) scale(.93);
+    box-shadow:inset 0 .75vh 0 rgba(0,0,0,.26),
+               inset 0 -.35vh 0 rgba(255,255,255,.14),
+               0 .12vh 0 #0a0a12;
+    filter:brightness(.82);}
+  .c-cyan{background:#4fd8ff;}
+  .c-gold{background:#ffd23f;}
+  .c-purple{background:#a97bff;}
+  .c-pink{background:#ff4d6d;}
+  .mb.ready{animation:ultGlow .82s ease-in-out infinite;}
+  @keyframes ultGlow{
+    0%,100%{box-shadow:inset 0 .75vh 0 rgba(255,255,255,.40),
+                       inset 0 -.9vh 0 rgba(0,0,0,.30),
+                       0 .72vh 0 #0a0a12,0 0 0 0 rgba(255,77,109,0);}
+    50%    {box-shadow:inset 0 .75vh 0 rgba(255,255,255,.55),
+                       inset 0 -.9vh 0 rgba(0,0,0,.30),
+                       0 .72vh 0 #0a0a12,0 0 calc(var(--u) * 3) .7vh rgba(255,77,109,.92);}
+  }
+
+  /* 单人（默认）：左手摇杆 / 右手四键 */
+  #pad .g1 .stick{left:calc(var(--u) * 3);bottom:calc(var(--u) * 4);width:calc(var(--u) * 24);height:calc(var(--u) * 24);}
+  #pad .g1 .mb{width:calc(var(--u) * 13);height:calc(var(--u) * 13);font-size:calc(var(--u) * 5.4);}
+  #pad .g1 .m0{right:calc(var(--u) * 4);   bottom:calc(var(--u) * 4);}
+  #pad .g1 .m1{right:calc(var(--u) * 18.4);bottom:calc(var(--u) * 4);}
+  #pad .g1 .m2{right:calc(var(--u) * 4);   bottom:calc(var(--u) * 18.4);}
+  #pad .g1 .m3{right:calc(var(--u) * 18.4);bottom:calc(var(--u) * 18.4);}
+
+  /* 双人：左半屏 P1 / 右半屏 P2，竖排四键 */
+  #pad.duo .g1 .stick{left:calc(var(--u) * 2);bottom:calc(var(--u) * 3);width:calc(var(--u) * 18);height:calc(var(--u) * 18);}
+  #pad.duo .g2 .stick{right:calc(var(--u) * 2);bottom:calc(var(--u) * 3);width:calc(var(--u) * 18);height:calc(var(--u) * 18);}
+  #pad.duo .mb{width:calc(var(--u) * 10.4);height:calc(var(--u) * 10.4);font-size:calc(var(--u) * 4.3);}
+  #pad.duo .g1 .m0{left:calc(var(--u) * 24.5);bottom:calc(var(--u) * 3);}
+  #pad.duo .g1 .m1{left:calc(var(--u) * 24.5);bottom:calc(var(--u) * 13.6);}
+  #pad.duo .g1 .m2{left:calc(var(--u) * 24.5);bottom:calc(var(--u) * 24.2);}
+  #pad.duo .g1 .m3{left:calc(var(--u) * 24.5);bottom:calc(var(--u) * 34.8);}
+  #pad.duo .g2 .m0{right:calc(var(--u) * 24.5);bottom:calc(var(--u) * 3);}
+  #pad.duo .g2 .m1{right:calc(var(--u) * 24.5);bottom:calc(var(--u) * 13.6);}
+  #pad.duo .g2 .m2{right:calc(var(--u) * 24.5);bottom:calc(var(--u) * 24.2);}
+  #pad.duo .g2 .m3{right:calc(var(--u) * 24.5);bottom:calc(var(--u) * 34.8);}
+
+  /* 桌面预览：手柄半透明，不抢画面 */
+  #pad.desk .stick,#pad.desk .mb,#pad.desk #pauseBtn{opacity:.55;}
+
+  /* 暂停 */
+  #pauseBtn{position:absolute;left:.5vh;top:calc(var(--u) * 4.4);width:calc(var(--u) * 5.6);height:calc(var(--u) * 5.6);
+    border-radius:calc(var(--u) * 1);background:#2b2b3a;border:.5vh solid #0a0a12;
+    display:flex;align-items:center;justify-content:center;
+    color:#eaeaf2;font-size:calc(var(--u) * 2.2);font-weight:900;letter-spacing:.1vh;
+    box-shadow:inset 0 .5vh 0 rgba(255,255,255,.16),0 .5vh 0 #0a0a12;}
+
+  /* ---------- 竖屏提示 ---------- */
+  #rotate{position:fixed;inset:0;z-index:300;display:none;
+    flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u) * 4);
+    background:radial-gradient(circle at 50% 40%,#171033 0%,#05040a 74%);}
+  @media (orientation:portrait){#rotate{display:flex;}}
+  .rIcon{width:20vw;height:33vw;border:.9vw solid #4fd8ff;border-radius:2.4vw;
+    position:relative;animation:rotHint 2.6s ease-in-out infinite;}
+  .rIcon::after{content:'';position:absolute;left:50%;bottom:1.7vw;
+    width:5.2vw;height:.9vw;background:#4fd8ff;border-radius:1vw;
+    transform:translateX(-50%);}
+  @keyframes rotHint{0%,26%{transform:rotate(0deg);}68%,100%{transform:rotate(90deg);}}
+  .rTxt{font-size:7vw;font-weight:900;color:#eaeaf2;letter-spacing:.4vw;
+    text-shadow:.5vw .5vw 0 #0a0a12,-.5vw .5vw 0 #0a0a12,
+                .5vw -.5vw 0 #0a0a12,-.5vw -.5vw 0 #0a0a12;}
+  .rSub{font-size:3.6vw;color:#8f8fa6;letter-spacing:.2vw;}
+
+  /* ---------- 启动页 ---------- */
+  #boot{position:fixed;inset:0;z-index:200;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 38%,#1e1348 0%,#05040a 74%);
+    transition:opacity .32s ease-out;}
+  #boot.hide{opacity:0;pointer-events:none;}
+  .bootLogo{font-size:min(calc(var(--u) * 9.4),7.4vw);font-weight:900;color:#eaeaf2;
+    letter-spacing:.35vh;line-height:1.1;
+    text-shadow:.55vh .55vh 0 #0a0a12,-.55vh .55vh 0 #0a0a12,
+                .55vh -.55vh 0 #0a0a12,-.55vh -.55vh 0 #0a0a12,
+                0 .72vh 0 #ff4d6d;}
+  .bootSub{margin-top:calc(var(--u) * 2.6);font-size:min(calc(var(--u) * 2.6),2.2vw);font-weight:800;
+    color:#4fd8ff;letter-spacing:.7vh;}
+  #bootBtn{margin-top:calc(var(--u) * 5);padding:calc(var(--u) * 1.7) calc(var(--u) * 6.5);font-size:min(calc(var(--u) * 3.6),3vw);
+    font-weight:900;color:#0a0a12;background:#4fd8ff;
+    border:.6vh solid #0a0a12;border-radius:calc(var(--u) * 1);
+    box-shadow:inset 0 .9vh 0 rgba(255,255,255,.52),
+               inset 0 -.9vh 0 rgba(0,0,0,.26),
+               0 .9vh 0 #0a0a12;
+    animation:bootPulse 1.7s ease-in-out infinite;}
+  @keyframes bootPulse{0%,100%{transform:translateY(0);}50%{transform:translateY(-.55vh);}}
+  .bootTip{margin-top:calc(var(--u) * 3.4);font-size:min(calc(var(--u) * 2.2),1.9vw);color:#8f8fa6;letter-spacing:.25vh;}
 </style>
 </head>
 <body>
 <div id="stage"><div id="wrap"><canvas id="cv"></canvas>
 </div></div>
+
+<div id="rotate">
+  <div class="rIcon"></div>
+  <div class="rTxt">请 横 屏</div>
+  <div class="rSub">把手机横过来再玩</div>
+</div>
+
+<div id="boot">
+  <div class="bootLogo">乐子大乱斗</div>
+  <div class="bootSub">手 机 横 屏 版</div>
+  <div id="bootBtn">点 我 开 始</div>
+  <div class="bootTip">建议全屏 · 双手横握</div>
+</div>
 <script>
 (function(){
 'use strict';
@@ -2817,7 +2970,7 @@ function drawTitle(){
   var muted = (typeof AUDIO !== 'undefined' && AUDIO.muted);
   drawPixelButton('mute', 206, 604, 150, 44, muted ? '音效 关' : '音效 开', P.purple, false);
 
-  pText('WASD 移动 · J 轻拳 · K 重踢 · L 格挡 · U 大招 · ESC 暂停', 370, 618, 13, P.dim, 'left');
+  pText('左摇杆移动 · 上推跳跃 · 右下四键出招 · 左上角暂停', 370, 618, 13, P.dim, 'left');
 
   /* 本地战绩 */
   var sd = SAVE.d;
@@ -2895,7 +3048,7 @@ function drawMode(){
   }
 
   drawPixelButton('back_title', 34, 34, 120, 44, '← 返回', P.panelHi, false);
-  pText('点击卡片选择　ESC 返回主界面', W/2, 690, 13, P.dim, 'center');
+  pText('点卡片选择 · 点「返回」回主菜单', W/2, 690, 13, P.dim, 'center');
 }
 
 function wrapText(str, maxW, size){
@@ -2952,7 +3105,7 @@ function drawMap(){
   }
 
   drawPixelButton('back_title', 34, 34, 120, 44, '← 返回', P.panelHi, false);
-  pText('点击卡片选择　ESC 返回主界面', W/2, 690, 13, P.dim, 'center');
+  pText('点卡片选择 · 点「返回」回主菜单', W/2, 690, 13, P.dim, 'center');
 }
 
 /* ============================================================
@@ -3206,7 +3359,7 @@ function drawPause(){
   drawPixelButton('rematch', W/2-160, 322, 320, 58, '重 新 开 始', P.gold, false);
   drawPixelButton('quit_match', W/2-160, 394, 320, 58, '回 主 菜 单', P.pink, false);
 
-  pText('ESC 继续', W/2, 486, 12, P.dim, 'center');
+  pText('点「继续」回到战斗', W/2, 486, 12, P.dim, 'center');
   pText('玩法：' + (G.mode ? G.mode.name : '') + ' · ' + (G.mapDef ? G.mapDef.name : ''), W/2, 514, 12, P.dim, 'center');
 }
 
@@ -3217,39 +3370,38 @@ function drawHelp(){
 
   pTitleBar('操作说明', 'H O W   T O   P L A Y', 30);
 
-  pBox(200, 116, 880, 500, 'rgba(20,20,30,.92)', true);
+  pBox(200, 116, 880, 512, 'rgba(20,20,30,.92)', true);
   pCorners(200, 116, 880, 500, 22, P.cyan, 5);
 
   var rows = [
-    ['A / D', '左右移动'],
-    ['W', '跳跃'],
-    ['J', '轻拳（快、伤害低）'],
-    ['K', '重踢（慢、伤害高、击退远）'],
-    ['L', '格挡（减伤 84%，正面有效）'],
-    ['U', '大招（能量满时可用）'],
-    ['ESC', '暂停']
+    ['摇杆', '左右移动 / 上推跳跃'],
+    ['轻', '轻拳（快、伤害低）'],
+    ['重', '重踢（慢、伤害高、击退远）'],
+    ['挡', '格挡（减伤 84%，正面有效）'],
+    ['大', '大招（能量满时可用）'],
+    ['暂停', '左上角按钮']
   ];
   for(var i=0;i<rows.length;i++){
-    var ry = 152 + i*52;
-    pBox(228, ry, 140, 40, P.panelLo, true);
-    pText(rows[i][0], 298, ry+20, 15, P.cyan, 'center', true);
-    pText(rows[i][1], 392, ry+20, 16, P.text, 'left');
+    var ry = 148 + i*44;
+    pBox(228, ry, 140, 36, P.panelLo, true);
+    pText(rows[i][0], 298, ry+18, 15, P.cyan, 'center', true);
+    pText(rows[i][1], 392, ry+18, 16, P.text, 'left');
   }
 
   pBox(700, 152, 356, 250, P.panelLo, true);
   pText('双人同屏', 722, 178, 17, P.green, 'left');
-  pText('P1：WASD + J K L U', 722, 208, 13, P.text, 'left', true);
-  pText('P2：方向键 + 1 2 3', 722, 232, 13, P.text, 'left', true);
-  pText('P2 格挡 = 方向键 ↓', 722, 256, 12, P.dim, 'left');
-  pText('P2 大招 = 数字键 3', 722, 278, 12, P.dim, 'left');
+  pText('P1：左半屏摇杆 + 竖排四键', 722, 208, 13, P.text, 'left', true);
+  pText('P2：右半屏摇杆 + 竖排四键', 722, 232, 13, P.text, 'left', true);
+  pText('两人各握手机一端，各管半屏', 722, 256, 12, P.dim, 'left');
+  pText('建议先全屏，再横屏握持', 722, 278, 12, P.dim, 'left');
   pText('同角色也能选，靠 P1/P2 标记区分。', 722, 312, 11, P.dim, 'left');
-  pText('回车确认 / 点击卡片选择', 722, 340, 11, P.dim, 'left');
+  pText('点卡片选择 · 点按钮确认', 722, 340, 11, P.dim, 'left');
   pText('大招台词用系统语音念，第一次', 722, 368, 11, P.dim, 'left');
   pText('开打前会有一点点延迟。', 722, 386, 11, P.dim, 'left');
 
   /* 底部提示 */
-  pBox(228, 430, 824, 158, P.panelLo, true);
-  pText('几 条 规 则', 248, 456, 16, P.gold, 'left');
+  pBox(228, 468, 824, 152, P.panelLo, true);
+  pText('几 条 规 则', 248, 492, 16, P.gold, 'left');
   var tips = [
     '· 格挡只挡正面，从背后打照样吃满伤害',
     '· 连击数越高 HITS 越夸张，但伤害不加成',
@@ -3257,11 +3409,11 @@ function drawHelp(){
     '· 回合时间到，血量低的一方直接判负'
   ];
   for(var tp=0;tp<tips.length;tp++){
-    pText(tips[tp], 248, 488 + tp*24, 13, P.text, 'left');
+    pText(tips[tp], 248, 520 + tp*24, 13, P.text, 'left');
   }
 
   drawPixelButton('back_title', 34, 34, 120, 44, '← 返回', P.panelHi, false);
-  pText('按任意键返回', W/2, 690, 13, P.dim, 'center');
+  pText('点「返回」回主菜单', W/2, 690, 13, P.dim, 'center');
 }
 
 /* ============================================================
@@ -3455,6 +3607,350 @@ Promise.all(jobs).then(function(){
   initVoices();
   requestAnimationFrame(loop);
 });
+
+
+/* ============================================================
+   手机横屏触控层 v1
+   只往 keys / pressed 里写状态，不改动任何战斗逻辑
+   ============================================================ */
+(function(){
+  /* 用「主指针是否粗糙」判断真触摸设备：'ontouchstart' in window 在桌面 Edge 上恒为真，不可靠 */
+  var coarse = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
+  var forceTouch = /(^|[?&])touch=1/.test(location.search);
+  var isTouch = coarse || forceTouch;
+
+  var wrap = document.getElementById('wrap');
+  if(!wrap) return;
+
+  var KEY = {
+    p1:{ left:'a', right:'d', up:'w', block:'l', light:'j', heavy:'k', ult:'u' },
+    p2:{ left:'arrowleft', right:'arrowright', up:'arrowup',
+         block:'arrowdown', light:'1', heavy:'2', ult:'3' }
+  };
+  var ACTS  = ['light','heavy','block','ult'];
+  var LABEL = { light:'轻', heavy:'重', block:'挡', ult:'大' };
+  var CLS   = { light:'c-cyan', heavy:'c-gold', block:'c-purple', ult:'c-pink' };
+
+  /* ---------------- 建 DOM ---------------- */
+  var pad = document.createElement('div');
+  pad.id = 'pad';
+  var mk = '';
+  for(var gi = 0; gi < 2; gi++){
+    mk += '<div class="grp g' + (gi + 1) + '">';
+    mk += '<div class="stick"><i class="knob"></i></div>';
+    for(var ai = 0; ai < ACTS.length; ai++){
+      mk += '<div class="mb m' + ai + ' ' + CLS[ACTS[ai]] + '">' + LABEL[ACTS[ai]] + '</div>';
+    }
+    mk += '</div>';
+  }
+  mk += '<div id="pauseBtn">II</div>';
+  pad.innerHTML = mk;
+  wrap.appendChild(pad);
+
+  var vig = document.createElement('div');
+  vig.id = 'vig';
+  wrap.insertBefore(vig, pad);
+
+  var pauseBtn = pad.querySelector('#pauseBtn');
+
+  function mkOwner(id){
+    var o = { id:id, keys:KEY[id], grp:pad.querySelector('.g' + (id === 'p1' ? 1 : 2)),
+              btn:{}, held:{}, stickId:null, ox:0, oy:0, r:1, jumpLock:false };
+    o.stickEl = o.grp.querySelector('.stick');
+    o.knobEl  = o.grp.querySelector('.knob');
+    for(var i = 0; i < ACTS.length; i++){ o.btn[ACTS[i]] = o.grp.querySelector('.m' + i); }
+    return o;
+  }
+  var owners = { p1:mkOwner('p1'), p2:mkOwner('p2') };
+
+  /* ---------------- 小工具 ---------------- */
+  function setKey(k, on){
+    if(on){ if(!keys[k]) pressed[k] = true; keys[k] = true; }
+    else if(keys[k]){ keys[k] = false; }
+  }
+  function relRect(el){
+    var a = el.getBoundingClientRect(), b = wrap.getBoundingClientRect();
+    return { x:a.left - b.left, y:a.top - b.top, w:a.width, h:a.height };
+  }
+  function localPoint(t){
+    var b = wrap.getBoundingClientRect();
+    return { x:t.clientX - b.left, y:t.clientY - b.top };
+  }
+  function inFight(){
+    return G.scene === 'fight' && !G.paused && G.phase !== 'over';
+  }
+  /* 触摸与鼠标统一成「触点」：桌面预览时能用鼠标拖摇杆、点按键 */
+  function points(e){
+    if(e.changedTouches && e.changedTouches.length){
+      return e.changedTouches;
+    }
+    return [{ identifier:'mouse', clientX:e.clientX, clientY:e.clientY }];
+  }
+
+  /* ---------------- 摇杆 ---------------- */
+  function startStick(o, t, p){
+    var r = relRect(o.stickEl);
+    o.stickId = t.identifier;
+    o.ox = p.x; o.oy = p.y;
+    o.r  = r.w * 0.62;
+    /* 浮动摇杆：底盘中心移到按下点 */
+    o.stickEl.style.left   = (p.x - r.w / 2) + 'px';
+    o.stickEl.style.top    = (p.y - r.h / 2) + 'px';
+    o.stickEl.style.right  = 'auto';
+    o.stickEl.style.bottom = 'auto';
+    o.stickEl.classList.add('active');
+    moveStick(o, 0, 0);
+  }
+  function moveStick(o, dx, dy){
+    var max = o.r || 1, d = Math.sqrt(dx * dx + dy * dy);
+    var kx = dx, ky = dy;
+    if(d > max){ kx = dx / d * max; ky = dy / d * max; }
+    o.knobEl.style.transform = 'translate(' + kx.toFixed(1) + 'px,' + ky.toFixed(1) + 'px)';
+    var nx = kx / max, ny = ky / max, dz = 0.26;
+    setKey(o.keys.right, nx >  dz);
+    setKey(o.keys.left,  nx < -dz);
+    if(ny < -dz * 1.1){
+      if(!o.jumpLock){ setKey(o.keys.up, true); o.jumpLock = true; }
+    } else {
+      setKey(o.keys.up, false);
+      if(ny > -dz * 0.45) o.jumpLock = false;
+    }
+  }
+  function endStick(o){
+    o.stickId = null;
+    o.jumpLock = false;
+    o.knobEl.style.transform = 'translate(0,0)';
+    setKey(o.keys.left, false);
+    setKey(o.keys.right, false);
+    setKey(o.keys.up, false);
+    o.stickEl.classList.remove('active');
+  }
+
+  /* ---------------- 按钮 ---------------- */
+  function pressBtn(o, act, t){
+    if(o.held[act] === t.identifier) return;
+    o.held[act] = t.identifier;
+    setKey(o.keys[act], true);
+    o.btn[act].classList.add('down');
+  }
+  function releaseBtn(o, act){
+    o.held[act] = null;
+    keys[o.keys[act]] = false;
+    o.btn[act].classList.remove('down');
+  }
+  function ownerOfPoint(p){
+    if(G.modeKey !== 'duo') return owners.p1;
+    var b = wrap.getBoundingClientRect();
+    return (p.x < b.width / 2) ? owners.p1 : owners.p2;
+  }
+
+  /* ---------------- 触摸事件 ---------------- */
+  function onTouchStart(e){
+    if(e.type === 'mousedown' && isTouch) return;
+    if(!inFight()) return;            /* 菜单交给原生 click */
+    e.preventDefault();
+    var pts = points(e);
+    for(var i = 0; i < pts.length; i++){
+      var t = pts[i];
+      var p = localPoint(t);
+
+      /* 暂停键 */
+      var pr = relRect(pauseBtn);
+      if(p.x >= pr.x - 6 && p.x <= pr.x + pr.w + 6 &&
+         p.y >= pr.y - 6 && p.y <= pr.y + pr.h + 6){
+        G.paused = true;
+        try{ SFX.sel(); }catch(err){}
+        continue;
+      }
+
+      var o = ownerOfPoint(p);
+      if(o.stickId !== null && o.stickId !== t.identifier) { /* 摇杆已占用，允许按钮 */ }
+
+      /* 先判按钮（圆形命中） */
+      var hit = null;
+      for(var a = 0; a < ACTS.length; a++){
+        var act = ACTS[a];
+        if(o.held[act] !== null && o.held[act] !== undefined) continue;
+        var r = relRect(o.btn[act]);
+        var dx = p.x - (r.x + r.w / 2), dy = p.y - (r.y + r.h / 2);
+        if(dx * dx + dy * dy <= Math.pow(r.w * 0.60, 2)){ hit = act; break; }
+      }
+      if(hit){ pressBtn(o, hit, t); continue; }
+
+      /* 再判摇杆 */
+      if(o.stickId === null){
+        var sr = relRect(o.stickEl);
+        var sx = p.x - (sr.x + sr.w / 2), sy = p.y - (sr.y + sr.h / 2);
+        if(sx * sx + sy * sy <= Math.pow(sr.w * 0.80, 2)){ startStick(o, t, p); continue; }
+      }
+    }
+  }
+
+  function onTouchMove(e){
+    if(e.type === 'mousemove' && isTouch) return;
+    if(!inFight()) return;
+    e.preventDefault();
+    var pts = points(e);
+    for(var i = 0; i < pts.length; i++){
+      var t = pts[i];
+      var p = localPoint(t);
+      for(var n in owners){
+        var o = owners[n];
+        if(o.stickId === t.identifier) moveStick(o, p.x - o.ox, p.y - o.oy);
+      }
+    }
+  }
+
+  function onTouchEnd(e){
+    if(e.type === 'mouseup' && isTouch) return;
+    var active = false;
+    for(var n in owners){
+      var o = owners[n];
+      if(o.stickId !== null) active = true;
+      for(var a = 0; a < ACTS.length; a++){
+        if(o.held[ACTS[a]] !== null && o.held[ACTS[a]] !== undefined) active = true;
+      }
+    }
+    if(!active) return;
+    e.preventDefault();
+    var pts = points(e);
+    for(var i = 0; i < pts.length; i++){
+      var t = pts[i];
+      for(var m in owners){
+        var ow = owners[m];
+        if(ow.stickId === t.identifier) endStick(ow);
+        for(var b = 0; b < ACTS.length; b++){
+          if(ow.held[ACTS[b]] === t.identifier) releaseBtn(ow, ACTS[b]);
+        }
+      }
+    }
+  }
+
+  document.addEventListener('touchstart', onTouchStart, { passive:false });
+  document.addEventListener('touchmove',  onTouchMove,  { passive:false });
+  document.addEventListener('touchend',   onTouchEnd,   { passive:false });
+  document.addEventListener('touchcancel',onTouchEnd,   { passive:false });
+  document.addEventListener('mousedown',  onTouchStart);
+  document.addEventListener('mousemove',  onTouchMove);
+  document.addEventListener('mouseup',    onTouchEnd);
+  /* 安卓返回手势/切后台时兜底清键 */
+  window.addEventListener('blur', function(){
+    for(var n in owners){
+      var o = owners[n];
+      endStick(o);
+      for(var a = 0; a < ACTS.length; a++){
+        if(o.held[ACTS[a]] !== null && o.held[ACTS[a]] !== undefined) releaseBtn(o, ACTS[a]);
+      }
+    }
+  });
+
+  /* ---------------- 每帧同步 ---------------- */
+  function setCls(el, name, on){
+    if(!el) return;
+    if(on){ if(!el.classList.contains(name)) el.classList.add(name); }
+    else  { if(el.classList.contains(name)) el.classList.remove(name); }
+  }
+  var lastFight = false, tickN = 0;
+  function tick(){
+    tickN++;
+    var f = inFight();
+
+    if(lastFight && !f){
+      for(var n in owners){
+        var o = owners[n];
+        endStick(o);
+        for(var a = 0; a < ACTS.length; a++){
+          if(o.held[ACTS[a]] !== null && o.held[ACTS[a]] !== undefined) releaseBtn(o, ACTS[a]);
+        }
+      }
+    }
+    lastFight = f;
+
+    setCls(pad, 'on', f);
+    setCls(pad, 'duo', G.modeKey === 'duo');
+    setCls(pad, 'solo', G.modeKey !== 'duo');
+    setCls(pad, 'desk', !isTouch);
+
+    if(f){
+      var p1 = G.players[0], p2 = G.players[1];
+      var e1 = p1 ? p1.energy : 0;
+      setCls(owners.p1.btn.ult, 'ready', e1 >= 100);
+      if(p2 && G.modeKey === 'duo'){
+        setCls(owners.p2.btn.ult, 'ready', p2.energy >= 100);
+      }
+      var mul = (G.mode && G.mode.hpMul) || 1;
+      var ratio = (p1 && p1.def) ? (p1.hp / (p1.def.hpMax * mul)) : 1;
+      if(!isFinite(ratio)) ratio = 1;
+      vig.style.opacity = String(Math.min(0.55, Math.max(0, (0.4 - ratio) / 0.4) * 0.62));
+    } else {
+      vig.style.opacity = '0';
+    }
+    requestAnimationFrame(tick);
+  }
+  /* rAF 在某些 WebView / 后台标签会停摆，定时器兜底保证按键态永不同步滞后 */
+  requestAnimationFrame(tick);
+  setInterval(tick, 70);
+
+  /* ---------------- 启动页 / 全屏 ---------------- */
+  var boot = document.getElementById('boot');
+  function goFull(){
+    var el = document.documentElement;
+    var fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if(fn){ try{ var r = fn.call(el); if(r && r.catch) r.catch(function(){}); }catch(err){} }
+    setTimeout(function(){
+      try{
+        if(screen.orientation && screen.orientation.lock){
+          var q = screen.orientation.lock('landscape');
+          if(q && q.catch) q.catch(function(){});
+        }
+      }catch(err){}
+    }, 320);
+  }
+  if(boot){
+    var gone = false;
+    var bootGo = function(ev){
+      if(gone) return;
+      gone = true;
+      if(ev && ev.cancelable) ev.preventDefault();
+      boot.classList.add('hide');
+      setTimeout(function(){ boot.style.display = 'none'; }, 360);
+      goFull();
+      try{ ac(); }catch(err){}
+      document.removeEventListener('touchstart', bootGo);
+      document.removeEventListener('click', bootGo);
+    };
+    document.addEventListener('touchstart', bootGo, { passive:false });
+    document.addEventListener('click', bootGo);
+  }
+
+  /* ---------------- 测试接口 ---------------- */
+  window.__PAD = {
+    on:function(){ return pad.classList.contains('on'); },
+    duo:function(){ return pad.classList.contains('duo'); },
+    press:function(owner, act){ pressBtn(owners[owner], act, { identifier:-1 }); },
+    release:function(owner, act){ releaseBtn(owners[owner], act); },
+    stick:function(owner, nx, ny){
+      var o = owners[owner];
+      if(o.stickId === null){ o.stickId = -2; o.r = 60; o.ox = 0; o.oy = 0; }
+      moveStick(o, nx * o.r, ny * o.r);
+    },
+    stickEnd:function(owner){ endStick(owners[owner]); },
+    owners:owners,
+    state:function(){
+      return {
+        tickN: tickN,
+        scene: G.scene, phase: G.phase, paused: !!G.paused,
+        padOn: pad.classList.contains('on'),
+        duo: pad.classList.contains('duo'),
+        ultReady: owners.p1.btn.ult.classList.contains('ready'),
+        down: owners.p1.btn.light.classList.contains('down'),
+        keys:{ a:!!keys['a'], d:!!keys['d'], w:!!keys['w'],
+               j:!!keys['j'], k:!!keys['k'], l:!!keys['l'], u:!!keys['u'],
+               l2:!!keys['arrowleft'], r2:!!keys['arrowright'] }
+      };
+    }
+  };
+})();
 
 })();
 </script>

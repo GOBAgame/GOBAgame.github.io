@@ -7,6 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#05040a">
 <title>乐子大乱斗 · 手机横屏版</title>
+<link rel="icon" href="../../assets/img/favicon.png">
 <style>:root{--u:1vh;}
 @supports (height:100dvh){:root{--u:1dvh;}}
 
@@ -106,11 +107,32 @@
   #pad.duo .g2 .m2{right:calc(var(--u) * 24.5);bottom:calc(var(--u) * 24.2);}
   #pad.duo .g2 .m3{right:calc(var(--u) * 24.5);bottom:calc(var(--u) * 34.8);}
 
+  /* ---- 躲猫猫：俯视四向走，只用左摇杆 + 一个「变身」大键；对打的四键没意义 ---- */
+  #pad.hunt .g1 .mb{display:none;}
+  #pad.hunt .g2{display:none !important;}
+  #pad.hunt #pauseBtn{display:none;}   /* 躲猫猫不吃暂停，退出走右上角「退出」 */
+  #pad.hunt #morphBtn{display:flex;}
+
+  /* 变身键：右手拇指区。--u 是 1vh，横屏 390 高时 17u 只有 66px → 用 px 下限兜底 */
+  #morphBtn{position:absolute;right:calc(var(--u) * 6);bottom:calc(var(--u) * 7);
+    width:calc(var(--u) * 17);height:calc(var(--u) * 17);
+    min-width:84px;min-height:84px;max-width:118px;max-height:118px;
+    border-radius:50%;display:none;align-items:center;justify-content:center;
+    font-size:calc(var(--u) * 4.8);font-weight:900;color:#0a0a12;letter-spacing:.1vh;
+    background:#3ddc84;border:.55vh solid #0a0a12;
+    box-shadow:inset 0 .75vh 0 rgba(255,255,255,.44),
+               inset 0 -.9vh 0 rgba(0,0,0,.30),
+               0 .72vh 0 #0a0a12;
+    transition:transform .07s ease-out,filter .1s;}
+  #morphBtn.down{transform:translateY(.55vh) scale(.93);filter:brightness(.82);}
+
   /* 桌面预览：手柄半透明，不抢画面 */
   #pad.desk .stick,#pad.desk .mb,#pad.desk #pauseBtn{opacity:.55;}
 
-  /* 暂停 */
-  #pauseBtn{position:absolute;left:.5vh;top:calc(var(--u) * 4.4);width:calc(var(--u) * 5.6);height:calc(var(--u) * 5.6);
+  /* 暂停：--u 是 1vh，横屏 390 高时 5.6u 只有 22px，手指点不到 → 用 px 下限兜底 */
+  #pauseBtn{position:absolute;left:.5vh;top:calc(var(--u) * 4.4);
+    width:calc(var(--u) * 5.6);height:calc(var(--u) * 5.6);
+    min-width:44px;min-height:44px;max-width:60px;max-height:60px;
     border-radius:calc(var(--u) * 1);background:#2b2b3a;border:.5vh solid #0a0a12;
     display:flex;align-items:center;justify-content:center;
     color:#eaeaf2;font-size:calc(var(--u) * 2.2);font-weight:900;letter-spacing:.1vh;
@@ -178,6 +200,10 @@
 
 var W = 1280, H = 720, GROUND = 612;
 var cv = document.getElementById('cv');
+/* 触屏标记：手机上提示文案不能写 WASD / E / ESC，canvas 里也不该再画一遍「变身」
+   （触控层右下角已经有真按钮了，两个一起画就是重复） */
+var TOUCH = (!!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches))
+         || /(^|[?&])touch=1/.test(location.search);
 var ctx = cv.getContext('2d');
 
 /* ---------------- 工具 ---------------- */
@@ -629,7 +655,14 @@ function makeTint(im, color){
   }catch(e){ return null; }
 }
 
-/* ---------------- 角色数据 ---------------- */
+/* ---------------- 角色数据 ----------------
+   ★ 平衡口径（power = sqrt(hp × 加权伤害) × (speed/330)^0.45，八人全部落在 40±1.5%）：
+     加权伤害 = light×1.0 + heavy×0.55 + ult×0.25（按出招频率估）
+     每个角色都有「全场第一」和「全场倒数」各一项，没有一个能全占：
+       长城炮 hp118 第一 / speed232 倒一     小瘦子 speed386 第一 / hp92 倒一
+       蓝精灵 跳跃第一                        章鱼哥+长城炮 重击/大招最高
+   ★ stats 只是展示，不参与伤害结算 —— 但必须和真实数值同向，
+     否则玩家看到「防 2」却打不死，会认为数值是骗人的。 */
 var CHARS = {
   souyi:{
     key:'souyi', name:'怂易', tag:'眼镜猛男',
@@ -638,41 +671,41 @@ var CHARS = {
     ultLine:'我爱上吊', pitch:0.95,
     c1:'#5ee7df', c2:'#0b8a94',
     scale:0.90,
-    stats:{atk:3,spe:4,def:2},
-    desc:'均衡型，能打能跑。',
+    stats:{atk:2,spe:4,def:4},
+    desc:'没有一项是全场第一，也没有一项掉到最后——纯均衡。',
     winLine:'眼镜都没歪'
   },
   zyg:{
     key:'zyg', name:'章鱼哥', tag:'单簧管乐手',
-    hpMax:116, speed:252, jumpV:-960,
-    lightDmg:6, heavyDmg:13, ultDmg:27,
+    hpMax:110, speed:252, jumpV:-960,
+    lightDmg:6, heavyDmg:12, ultDmg:25,
     ultLine:'你累不累', pitch:0.55,
     c1:'#e8b563', c2:'#8a5a1e',
     scale:1.0,
-    stats:{atk:5,spe:2,def:4},
-    desc:'血厚拳重，一脚踹回海底。',
+    stats:{atk:4,spe:2,def:5},
+    desc:'血厚拳重，一脚踹回海底——但转身要半天。',
     winLine:'再来十个也不够'
   },
   huxiaomei:{
     key:'huxiaomei', name:'胡小妹', tag:'三根手指',
     hpMax:94, speed:340, jumpV:-1060,
-    lightDmg:5, heavyDmg:11, ultDmg:21,
+    lightDmg:5, heavyDmg:11, ultDmg:22, rangeMul:1.22,
     ultLine:'三！', pitch:1.15,
     c1:'#7fe0ff', c2:'#2b7fa8',
     scale:0.84,
-    stats:{atk:3,spe:4,def:2},
+    stats:{atk:3,spe:4,def:3},
     desc:'手长，攻击范围比你想的大。',
     winLine:'还没碰到我就倒了'
   },
   lanjingling:{
     key:'lanjingling', name:'蓝精灵', tag:'全村最蓝',
-    hpMax:88, speed:362, jumpV:-1180,
-    lightDmg:5, heavyDmg:9, ultDmg:23,
+    hpMax:94, speed:362, jumpV:-1180,
+    lightDmg:5, heavyDmg:10, ultDmg:23,
     ultLine:'蓝瘦香菇', pitch:1.25,
     c1:'#4db8ff', c2:'#1b5fa8',
     scale:1.15,
-    stats:{atk:2,spe:5,def:2},
-    desc:'跑得飞快，跳得最高。',
+    stats:{atk:3,spe:5,def:3},
+    desc:'跑得飞快，跳得最高，血是第二薄。',
     winLine:'追不上就别追了'
   },
   doubao:{
@@ -682,41 +715,41 @@ var CHARS = {
     ultLine:'豆包不服', pitch:1.3,
     c1:'#ff8fb8', c2:'#a83a68',
     scale:0.95,
-    stats:{atk:3,spe:3,def:3},
+    stats:{atk:4,spe:3,def:3},
     desc:'什么都懂一点，什么都打一点。',
     winLine:'豆包算过了，你会输'
   },
   changchengpao:{
     key:'changchengpao', name:'长城炮', tag:'一张大脸',
-    hpMax:126, speed:232, jumpV:-920,
-    lightDmg:7, heavyDmg:14, ultDmg:29,
+    hpMax:118, speed:232, jumpV:-920,
+    lightDmg:6, heavyDmg:13, ultDmg:26,
     ultLine:'轰！', pitch:0.45,
     c1:'#ffb03c', c2:'#a85f10',
     scale:0.78,
     stats:{atk:5,spe:1,def:5},
-    desc:'移动缓慢，但脸大挡刀。',
+    desc:'血最厚、重击最狠、跳得最矮——全游戏最慢的就是它。',
     winLine:'一炮一个，不送'
   },
   xiaoshouzi:{
     key:'xiaoshouzi', name:'小瘦子', tag:'就是那只猴',
-    hpMax:84, speed:386, jumpV:-1120,
-    lightDmg:4, heavyDmg:9, ultDmg:20,
+    hpMax:92, speed:386, jumpV:-1120,
+    lightDmg:5, heavyDmg:10, ultDmg:21,
     ultLine:'猴赛雷', pitch:1.35,
     c1:'#c98a4b', c2:'#7a4a18',
     scale:0.75,
-    stats:{atk:2,spe:5,def:1},
-    desc:'皮薄血少，快得离谱。',
+    stats:{atk:2,spe:5,def:2},
+    desc:'全场最快，血也最薄——换血换不过任何人。',
     winLine:'瘦归瘦，能打'
   },
   mayi:{
     key:'mayi', name:'蚂蚁', tag:'红眼白发', card:true,
-    hpMax:108, speed:312, jumpV:-1040,
-    lightDmg:6, heavyDmg:12, ultDmg:26,
+    hpMax:92, speed:312, jumpV:-1040,
+    lightDmg:6, heavyDmg:12, ultDmg:25,
     ultLine:'你煞笔来的', pitch:0.7,
     c1:'#d8d8f0', c2:'#6a6a9a',
     scale:0.82,
-    stats:{atk:4,spe:3,def:3},
-    desc:'冷静，但下手很重。',
+    stats:{atk:4,spe:3,def:2},
+    desc:'拳不比谁轻，血不比谁厚——冷静地换血。',
     winLine:'这片归我了'
   }
 };
@@ -753,7 +786,16 @@ var MODES = [
     rounds:0, time:45, dmgMul:1, hpMul:1, energyMul:1, gauntlet:5 },
   { key:'duo', name:'双人同屏', en:'LOCAL 2P', tag:'开黑', color:'#00ffa3',
     desc:'同学对打。P1 用 WASD + JKL，P2 用方向键 + 123。',
-    rounds:2, time:60, dmgMul:1, hpMul:1, energyMul:1, duo:true }
+    rounds:2, time:60, dmgMul:1, hpMul:1, energyMul:1, duo:true },
+  { key:'muta', name:'突变乱斗', en:'MUTATION', tag:'随机', color:'#b06bff',
+    desc:'每 12 秒全场突变一次。巨人、蚂蚁、蹦床、暴龙……场上规则说变就变。',
+    rounds:2, time:60, dmgMul:1, hpMul:1, energyMul:1, mutate:true, kind:'2d' },
+  { key:'hunt', name:'变物体躲猫猫', en:'PROP HUNT', tag:'潜行', color:'#3ddc84',
+    desc:'变成场景里的纸箱椅子盆栽，骗过打手电的猎手，撑满 60 秒。',
+    rounds:1, time:60, dmgMul:1, hpMul:1, energyMul:1, hunt:true, kind:'2d' },
+  { key:'fps',  name:'3D 枪战', en:'3D DEATHMATCH', tag:'3D', color:'#ff4d6d',
+    desc:'第一人称视角，随机生成的立体地图，捡枪、找人、开枪（新页面打开）。',
+    rounds:1, time:180, dmgMul:1, hpMul:1, energyMul:1, fps:true, kind:'3d' }
 ];
 function modeByKey(k){
   for(var i=0;i<MODES.length;i++){ if(MODES[i].key === k) return MODES[i]; }
@@ -793,6 +835,55 @@ var MOVES = {
   ult:  { startup:0.52, active:0.24, recover:0.54, range:186, h0:-240, h1:8,   kb:720, hitstun:0.85, lunge:340, energy:0,  shake:26, hs:0.14 }
 };
 var GRAVITY = 2900;
+
+/* ============================================================
+   突变系统（突变乱斗模式用）
+   —— 全场生效，两边同一条规则；每 12 秒换一次，谁适应得快谁赢。
+   乘数统一从这里取，物理/伤害只乘一次，别在别处再叠加。
+   ============================================================ */
+var MUTS = [
+  { key:'giant',  name:'巨人化',   en:'GIANT',   color:'#ff8a3d',
+    dmg:1.30, spd:0.84, jump:0.92, grav:1.00, scale:1.42,
+    desc:'伤害 ×1.3 / 移速 ×0.84' },
+  { key:'ant',    name:'蚂蚁军团', en:'SWARM',   color:'#ffd60a',
+    dmg:0.86, spd:1.30, jump:1.18, grav:0.92, scale:0.60,
+    desc:'移速 ×1.3 / 伤害 ×0.86' },
+  { key:'bounce', name:'蹦床世界', en:'BOUNCE',  color:'#7cff6b',
+    dmg:1.00, spd:1.02, jump:1.52, grav:0.74, scale:1.00,
+    desc:'跳得高一倍，落得慢半拍' },
+  { key:'rage',   name:'狂暴',     en:'RAGE',    color:'#ff2d6f',
+    dmg:1.55, spd:1.12, jump:1.00, grav:1.00, scale:1.12,
+    desc:'伤害 ×1.55 / 移速 ×1.12' },
+  { key:'ice',    name:'冰面',     en:'ICE',     color:'#7fe0ff',
+    dmg:1.00, spd:1.26, jump:1.06, grav:1.00, scale:1.00,
+    desc:'全场打滑，速度 ×1.26' },
+  { key:'vamp',   name:'吸血',     en:'VAMPIRE', color:'#c04bff',
+    dmg:0.95, spd:1.00, jump:1.00, grav:1.00, scale:1.00, vamp:0.30,
+    desc:'打中对手回 30% 伤害的血' }
+];
+var MUT = {
+  cur:null, t:0, span:12, log:[],
+  dmgMul:function(){ return MUT.cur ? MUT.cur.dmg : 1; },
+  spdMul:function(){ return MUT.cur ? MUT.cur.spd : 1; },
+  jumpMul:function(){ return MUT.cur ? MUT.cur.jump : 1; },
+  gravMul:function(){ return MUT.cur ? MUT.cur.grav : 1; },
+  scaleMul:function(){ return MUT.cur ? MUT.cur.scale : 1; },
+  vamp:function(){ return (MUT.cur && MUT.cur.vamp) ? MUT.cur.vamp : 0; },
+  reset:function(){ MUT.cur = null; MUT.t = 0; MUT.log.length = 0; },
+  roll:function(){
+    var pool = [], i;
+    for(i=0;i<MUTS.length;i++){
+      if(!MUT.cur || MUTS[i].key !== MUT.cur.key) pool.push(MUTS[i]);
+    }
+    var m = pool[Math.floor(Math.random()*pool.length)];
+    MUT.cur = m; MUT.t = 0; MUT.log.push(m.key);
+    G.banner = { text:'突变 · ' + m.name, t:0, dur:1.5, color:m.color, who:m.en };
+    G.flashT = 0.16; G.flashColor = m.color;
+    G.shakeT = 0.26; G.shakeMag = 8;
+    try { SFX.ult(); } catch(e){ }
+    return m;
+  }
+};
 
 /* ---------------- 本地战绩（localStorage） ---------------- */
 var SAVE = {
@@ -903,7 +994,7 @@ Fighter.prototype.setState = function(s){
 };
 Fighter.prototype.jump = function(){
   if(!this.onGround()) return;
-  this.vy = this.def.jumpV;
+  this.vy = this.def.jumpV * MUT.jumpMul();
   this.setState('jump');
   SFX.jump();
 };
@@ -987,7 +1078,7 @@ Fighter.prototype.update = function(dt, foe){
 };
 Fighter.prototype.applyGravity = function(dt){
   if(this.y < GROUND || this.vy < 0){
-    this.vy += GRAVITY*dt;
+    this.vy += GRAVITY*MUT.gravMul()*dt;
     this.y += this.vy*dt;
     if(this.y >= GROUND){ this.y = GROUND; this.vy = 0; if(this.state === 'jump') this.setState('idle'); }
   }
@@ -1020,7 +1111,7 @@ Fighter.prototype.updatePlayer = function(dt, foe){
   if(left) mv -= 1;
   if(right) mv += 1;
   if(mv !== 0){
-    this.vx = mv * this.def.speed;
+    this.vx = mv * this.def.speed * MUT.spdMul();
     this.setState(this.onGround() ? 'walk' : 'jump');
   } else {
     if(this.onGround() && this.vy >= 0) this.setState('idle');
@@ -1081,7 +1172,7 @@ Fighter.prototype.applyAIBehavior = function(dt, foe){
   }
   this.blocking = false;
   if(this.moveDir !== 0){
-    this.vx = this.moveDir * this.def.speed * 0.92;
+    this.vx = this.moveDir * this.def.speed * MUT.spdMul() * 0.92;
     if(this.onGround() && this.vy >= 0) this.setState('walk');
   } else {
     if(this.onGround() && this.vy >= 0) this.setState('idle');
@@ -1220,9 +1311,18 @@ var G = {
 
     /* 连击加成：每多 1 连 +4%，上限 +40% */
     var comboBonus = 1 + Math.min(a.combo, 10) * 0.04;
-    var dmg = baseDmg * (a.isAI ? this.diff.dmg : 1) * (this.mode.dmgMul || 1) * comboBonus;
+    var dmg = baseDmg * (a.isAI ? this.diff.dmg : 1) * (this.mode.dmgMul || 1) * comboBonus * MUT.dmgMul();
     dmg = Math.round(dmg*10)/10;
     d.takeDamage(dmg, a.facing, m.kb, m.hitstun);
+
+    /* 突变·吸血：打中回血，上限仍是本回合血量上限 */
+    var _vp = MUT.vamp();
+    if(_vp > 0 && a.hp > 0){
+      var _cap = a.def.hpMax * ((this.mode && this.mode.hpMul) || 1);
+      a.hp = Math.min(_cap, a.hp + dmg * _vp);
+      a.hpGhost = Math.max(a.hpGhost, a.hp);
+      this.addFloatText(a.x, a.y-268, '+' + (Math.round(dmg*_vp*10)/10), '#c04bff', 0.6);
+    }
 
     a.energy = Math.min(100, a.energy + m.energy);
     d.energy = Math.min(100, d.energy + m.energy*0.55);
@@ -1379,6 +1479,8 @@ var G = {
     this.roundLog = [];
     this.scene = 'fight';
     this.resetRound();
+    MUT.reset();
+    if(this.mode.mutate) MUT.roll();
   }
 };
 
@@ -1437,6 +1539,9 @@ function onBtn(id){
   else if(id.indexOf('mode_') === 0){
     var mi = parseInt(id.split('_')[1],10);
     G.mode = MODES[mi]; G.modeKey = G.mode.key;
+    if(G.mode.fps){ location.href = '3d.html'; return; }
+    /* 躲猫猫有自己的大厅：进去挑地图就能玩，角色在大厅里换 */
+    if(G.mode.hunt){ G.scene = 'huntpick'; huntPickIdx = 0; return; }
     G.scene = 'title';
   }
 
@@ -1466,6 +1571,8 @@ function onBtn(id){
     } else {
       G.playerChar = ck;
       G.p2Char = null;
+      /* 躲猫猫：选完人再挑地图 */
+      if(G.modeKey === 'hunt'){ huntStartPick(ck); return; }
       G.mapNext = 'diff'; G.scene = 'map'; mapIdx = 0;
     }
   }
@@ -1476,13 +1583,28 @@ function onBtn(id){
   }
 
   /* 返回与其它 */
-  else if(id === 'back_title'){ G.scene = 'title'; }
+  else if(id === 'back_title'){
+    /* 躲猫猫是「大厅 → 换角色」进来的，返回要回大厅，不能掉到主菜单 */
+    G.scene = (G.modeKey === 'hunt') ? 'huntpick' : 'title';
+  }
   else if(id === 'back_select'){ G.scene = 'select'; G.duoPick = []; }
   else if(id === 'rematch'){ G.startMatch(G.playerChar, G.diffIdx, { p2:G.p2Char }); }
   else if(id === 'change_char'){ G.scene = 'select'; G.duoPick = []; }
   else if(id === 'resume'){ G.paused = false; }
   else if(id === 'quit_match'){ G.paused = false; G.scene = 'title'; }
   else if(id === 'mute'){ AUDIO.setMute(!AUDIO.muted); }
+  /* 躲猫猫 */
+  else if(id === 'hunt_morph'){ huntToggleMorph(); }
+  else if(id === 'hunt_quit'){ huntExit(); }
+  else if(id === 'hunt_again'){ huntStart(HUNT.key, HUNT.mapKey); }
+  else if(id === 'hunt_back'){ huntExit(); }
+  /* 躲猫猫地图选择 */
+  else if(id === 'hunt_pickback'){ G.scene = 'title'; }
+  else if(id === 'hunt_charchange'){ G.scene = 'select'; selIdx = 0; G.duoPick = []; }
+  else if(id.indexOf('hm_') === 0){
+    var hmk = id.substring(3);
+    huntStart(G.playerChar, hmk === 'rand' ? null : hmk);
+  }
 }
 
 /* ============================================================
@@ -1510,6 +1632,16 @@ function update(dt){
 
   if(G.scene !== 'fight'){ clearPressed(); return; }
   if(G.paused){ clearPressed(); return; }
+
+  /* 突变乱斗：每 12 秒换一次场地规则（暂停不计时，演出阶段照走） */
+  if(G.mode && G.mode.mutate){
+    if(G.phase === 'play'){
+      MUT.t += dt;
+      if(MUT.t >= MUT.span) MUT.roll();
+    }
+  } else if(MUT.cur){
+    MUT.reset();
+  }
 
   if(G.phase === 'intro'){
     G.introT += dt;
@@ -1651,7 +1783,7 @@ function drawFighter(f){
   if(!img) return;
   var P = getPhotoPose(f);
 
-  var baseH = 306 * (f.def.scale || 1);
+  var baseH = 306 * (f.def.scale || 1) * MUT.scaleMul();
   var ratio = img.width / img.height;
   var h = baseH, w = h * ratio;
   if(w > 360){ w = 360; h = w / ratio; }
@@ -2984,9 +3116,1168 @@ function drawTitle(){
   }
   pText(statTxt, 370, 648, 12, sd.games > 0 ? P.gold : P.dim, 'left');
 
-  pText('v3.1', 1082, 664, 11, P.dim, 'right', true);
+  pText('v4.0 · 9 模式', 1082, 664, 11, P.dim, 'right', true);
+
 }
 
+/* ============================================================
+   HUNT · 2D 俯视躲猫猫（Kenney tiny-city / tiny-town / tiny-farm / tiny-dungeon）
+   ------------------------------------------------------------
+   视角：俯视。整张地图 87x66 格（16px/格），摄像机跟着人走。
+   玩法：你是街区里的一个小人。手电猎手在巡逻。
+        贴到垃圾桶 / 汽车 / 树 / 南瓜 / 木桶旁边按 E，变成它，骗过他。
+   · 变身后移速只有 25%，而且「物件在滑」很显眼 —— 可疑度飙得快
+   · 变身后站着不动，可疑度会回落
+   · 可疑度满 → 猎手锁定你 → 被他摸到就少一条命（共 3 条）
+   ============================================================ */
+
+/* ---------------- 素材 ---------------- */
+var KIMG = { city:null, town:null, farm:null, dungeon:null, chars:null, ok:0 };
+(function(){
+  var list = [['city','tex/city.png'], ['town','tex/town.png'], ['farm','tex/farm.png'],
+              ['dungeon','tex/dungeon.png'], ['chars','tex/chars.png']];
+  for(var i=0;i<list.length;i++){
+    (function(k, src){
+      var im = new Image();
+      im.onload = function(){ KIMG[k] = im; KIMG.ok += 1; };
+      im.onerror = function(){ };
+      im.src = src;
+    })(list[i][0], list[i][1]);
+  }
+})();
+
+/* 大厅地图卡用的实机预览：拿真实开局画面截的，比拿 tile 拼贴像样得多。
+   加载失败就退回 huntPreview 里的拼贴兜底，不阻塞任何东西。 */
+var HPREV = {};
+(function(){
+  var ks = ['city','town','farm','dungeon'];
+  for(var i=0;i<ks.length;i++){
+    (function(k){
+      var im = new Image();
+      im.onload = function(){ HPREV[k] = im; };
+      im.src = 'tex/prev-' + k + '.webp';
+    })(ks[i]);
+  }
+})();
+
+var KT = 16;
+var HSC = 2.4;
+
+/* 农场没有现成草皮贴图 —— 用代码生成一格带草籽点的草地，避免大面积纯色 */
+var KGRASS = (function(){
+  var cv = document.createElement('canvas'); cv.width = 16; cv.height = 16;
+  var g = cv.getContext('2d');
+  g.fillStyle = '#79ac61'; g.fillRect(0, 0, 16, 16);
+  var sp = [[2,3,'#86bb6d'],[9,1,'#6b9c54'],[13,8,'#86bb6d'],[5,12,'#6b9c54'],
+            [11,13,'#8cc273'],[1,10,'#6b9c54'],[7,6,'#7fb566'],[15,4,'#6b9c54'],
+            [4,8,'#6b9c54'],[12,2,'#86bb6d']];
+  for(var i=0;i<sp.length;i++){ g.fillStyle = sp[i][2]; g.fillRect(sp[i][0], sp[i][1], 1, 1); }
+  return cv;
+})();
+
+function kTile(img, col, row, dx, dy, dw, dh){
+  if(!img) return;
+  ctx.drawImage(img, col*KT, row*KT, KT, KT, dx, dy, dw, dh);
+}
+
+/* 把 (c0,r0) 起 w x h 的矩形格号摊平成一维数组（行优先） */
+function kbox(c0, r0, w, h){
+  var a = [];
+  for(var j=0;j<h;j++){ for(var i=0;i<w;i++){ a.push([c0+i, r0+j]); } }
+  return a;
+}
+
+/* ============================================================
+   四张地图
+   floors: floor 值 0 主路 / 1 场地 / 2 装饰；值为 null 表示露出底色
+   blds: 每栋 = roof(3 宽 x N 高) + facade(3 宽 x M 高)
+   rows: 街区内建筑的纵向起点
+   ============================================================ */
+var KMAPS = {
+  city: {
+    key:'city', name:'城市街区', tex:'city', layout:'block', dark:0.56,
+    base:null,
+    floors:[ [3,5], [4,8], [4,7] ],
+    blds:[
+      { roof:kbox(0,0,3,3), facade:kbox(0,3,3,2) },   /* 棕顶 + 红砖双门 */
+      { roof:kbox(6,0,3,3), facade:kbox(0,3,3,2) },   /* 蓝顶 + 红砖双门 */
+      { roof:kbox(0,0,3,3), facade:kbox(9,3,3,2) },   /* 棕顶 + 棕砖 */
+      { roof:kbox(6,0,3,3), facade:kbox(3,3,3,2) },   /* 蓝顶 + 红砖单门 */
+      { roof:kbox(0,0,3,3), facade:kbox(6,3,3,2) }    /* 棕顶 + 浅砖 */
+    ],
+    rows:[1, 7, 13],
+    props:[
+      { kind:'car',     name:'汽车',   tiles:[[2,10],[3,10]], w:2, h:1, solid:1 },
+      { kind:'van',     name:'面包车', tiles:[[4,10],[5,10]], w:2, h:1, solid:1 },
+      { kind:'bin',     name:'垃圾桶', tiles:[[6,8]],         w:1, h:1, solid:1 },
+      { kind:'stop',    name:'路牌',   tiles:[[0,7]],         w:1, h:1, solid:0 },
+      { kind:'sign',    name:'告示牌', tiles:[[0,8]],         w:1, h:1, solid:0 },
+      { kind:'lamp',    name:'路灯',   tiles:[[1,7],[1,8]],   w:1, h:2, solid:0 },
+      { kind:'bin2',    name:'垃圾桶', tiles:[[6,8]],         w:1, h:1, solid:1 },
+      { kind:'bollard', name:'石柱',   tiles:[[6,9]],         w:1, h:1, solid:0 },
+      { kind:'bollard2',name:'石柱',   tiles:[[7,9]],         w:1, h:1, solid:0 },
+      { kind:'tree',    name:'梧桐',   tiles:[[7,5]],         w:1, h:1, solid:1 },
+      { kind:'treeG',   name:'松树',   tiles:[[8,5]],         w:1, h:1, solid:1 }
+    ]
+  },
+  town: {
+    key:'town', name:'小镇', tex:'town', layout:'block', dark:0.46,
+    base:null,
+    floors:[ [3,3], [0,0], [2,0] ],
+    blds:[
+      { roof:kbox(0,4,3,2), facade:kbox(0,6,3,2) },   /* 蓝瓦 + 木屋 */
+      { roof:kbox(6,4,3,2), facade:kbox(6,6,3,2) }    /* 红砖 + 石屋 */
+    ],
+    rows:[1, 8],
+    props:[
+      { kind:'tree',   name:'大树',   tiles:[[4,0],[4,1]], w:1, h:2, solid:1 },
+      { kind:'treeO',  name:'黄树',   tiles:[[3,0],[3,1]], w:1, h:2, solid:1 },
+      { kind:'bush',   name:'灌木',   tiles:[[5,0],[5,1]], w:1, h:2, solid:0 },
+      { kind:'mush',   name:'蘑菇',   tiles:[[5,2]],       w:1, h:1, solid:0 },
+      { kind:'fence',  name:'栅栏',   tiles:[[9,6]],       w:3, h:1, solid:1 },
+      { kind:'barrel', name:'木桶',   tiles:[[11,6]],      w:1, h:1, solid:1 }
+    ]
+  },
+  farm: {
+    key:'farm', name:'农场', tex:'farm', layout:'block', dark:0.40,
+    base:'#79ac61', grass:true,
+    floors:[ null, null, null ],
+    blds:[
+      { roof:kbox(9,7,3,3), facade:kbox(6,10,3,1) }   /* 绿顶谷仓 */
+    ],
+    rows:[1, 7],
+    fields:true,
+    crops:[[6,0],[6,1],[8,2],[4,4],[5,0],[6,2],[7,0]],
+    props:[
+      { kind:'tree',   name:'松树',   tiles:[[3,0],[3,1]],  w:1, h:2, solid:1 },
+      { kind:'treeS',  name:'松苗',   tiles:[[3,2],[3,3]],  w:1, h:2, solid:1 },
+      { kind:'bush',   name:'灌木',   tiles:[[6,6]],        w:1, h:1, solid:0 },
+      { kind:'cabbage',name:'卷心菜', tiles:[[4,4]],        w:1, h:1, solid:0 },
+      { kind:'sack',   name:'粮袋',   tiles:[[9,0]],        w:1, h:1, solid:1 },
+      { kind:'crate',  name:'木箱',   tiles:[[11,0]],       w:1, h:1, solid:1 },
+      { kind:'trough', name:'水槽',   tiles:[[2,9],[3,9]],  w:2, h:1, solid:1 },
+      { kind:'hay',    name:'草垛',   tiles:[[0,8],[1,8]],  w:2, h:1, solid:1 },
+      { kind:'sheep',  name:'绵羊',   tiles:[[0,10]],       w:1, h:1, solid:0 },
+      { kind:'cow',    name:'奶牛',   tiles:[[1,10]],       w:1, h:1, solid:0 },
+      { kind:'chick',  name:'母鸡',   tiles:[[2,10]],       w:1, h:1, solid:0 }
+    ]
+  },
+  dungeon: {
+    key:'dungeon', name:'地牢', tex:'dungeon', layout:'room', dark:0.68,
+    base:'#110d12',
+    floors:[ [0,0], [0,0], [1,4] ],
+    wall:[0,3],
+    blds:[],
+    rows:[],
+    props:[
+      { kind:'barrel',  name:'木桶', tiles:[[7,5]],        w:1, h:1, solid:1 },
+      { kind:'barrel2', name:'木桶', tiles:[[8,5]],        w:1, h:1, solid:1 },
+      { kind:'anvil',   name:'铁砧', tiles:[[2,6]],        w:1, h:1, solid:1 },
+      { kind:'crate',   name:'木箱', tiles:[[0,6]],        w:1, h:1, solid:1 },
+      { kind:'crate2',  name:'木箱', tiles:[[1,6]],        w:1, h:1, solid:1 },
+      { kind:'shelf',   name:'书架', tiles:[[3,5],[3,6]],  w:1, h:2, solid:1 },
+      { kind:'bones',   name:'骸骨', tiles:[[0,1]],        w:1, h:1, solid:0 },
+      { kind:'rock',    name:'碎石', tiles:[[1,2]],        w:1, h:1, solid:0 },
+      { kind:'tomb',    name:'墓碑', tiles:[[4,5]],        w:1, h:1, solid:1 },
+      { kind:'rug',     name:'地毯', tiles:[[9,4]],        w:3, h:3, solid:0 }
+    ]
+  }
+};
+
+var HPROP = {};
+var HPROP_KEYS = [];
+
+var HUNT = {
+  on:false, t:0, dur:60,
+  mapKey:'city', mapDef:null,
+  px:0, py:0, vx:0, vy:0, face:0,
+  key:'souyi',
+  morph:'', morphT:0, morphedId:-1,
+  sus:0, lives:3, inv:0,
+  caught:0, over:false, win:false, overT:0,
+  props:[], hunter:null,
+  hint:'', hintT:0, flashT:0,
+  camX:0, camY:0,
+  g:null
+};
+
+var BLK = 18, RD = 3;
+var GW = RD + 4*(BLK+RD);      /* 87 */
+var GH = RD + 3*(BLK+RD);      /* 66 */
+
+function hgSet(g, c, r, floor, solid){
+  if(c < 0 || r < 0 || c >= g.gw || r >= g.gh) return;
+  var i = r*g.gw + c;
+  if(floor != null) g.floor[i] = floor;
+  if(solid != null) g.solid[i] = solid;
+}
+function hgSolid(g, c, r){
+  if(c < 0 || r < 0 || c >= g.gw || r >= g.gh) return 1;
+  return g.solid[r*g.gw + c];
+}
+
+function huntBuildMap(mapKey){
+  var def = KMAPS[mapKey] || KMAPS.city;
+  var g = { gw:GW, gh:GH, floor:new Uint8Array(GW*GH), solid:new Uint8Array(GW*GH),
+            def:def, builds:[], props:[] };
+  var c, r, i, bx, by, k;
+
+  for(i=0;i<g.floor.length;i++){ g.floor[i] = 0; g.solid[i] = 0; }
+
+  for(by=0; by<3; by++){
+    for(bx=0; bx<4; bx++){
+      var ox = RD + bx*(BLK+RD), oy = RD + by*(BLK+RD);
+
+      if(def.layout === 'room'){
+        /* 地牢：街区内砌一个石墙房间，四周留走廊 */
+        for(c=ox; c<ox+BLK; c++) for(r=oy; r<oy+BLK; r++) hgSet(g, c, r, 0, 0);
+        var rx = ox + 3, ry = oy + 3, rw = 12, rh = 12;
+        for(c=rx; c<rx+rw; c++) for(r=ry; r<ry+rh; r++){
+          var edge = (c === rx || c === rx+rw-1 || r === ry || r === ry+rh-1);
+          hgSet(g, c, r, edge ? 0 : 1, edge ? 1 : 0);
+        }
+        /* 四面各开一道 3 格宽的门 */
+        for(i=0;i<3;i++){
+          hgSet(g, rx + 5 + i, ry, 0, 0);
+          hgSet(g, rx + 5 + i, ry + rh - 1, 0, 0);
+          hgSet(g, rx, ry + 5 + i, 0, 0);
+          hgSet(g, rx + rw - 1, ry + 5 + i, 0, 0);
+        }
+      } else {
+        /* 街区：先铺场地，再排建筑 */
+        for(c=ox; c<ox+BLK; c++) for(r=oy; r<oy+BLK; r++){
+          hgSet(g, c, r, (Math.random() < 0.08 ? 2 : 1), 0);
+        }
+        for(var si=0; si<def.rows.length; si++){
+          for(var sj=0; sj<3; sj++){
+            var bd = def.blds[(bx*3 + by*7 + si*3 + sj) % def.blds.length];
+            var rh2 = Math.floor(bd.roof.length / 3);
+            var fh2 = Math.floor(bd.facade.length / 3);
+            var bh = rh2 + fh2;
+            var bc = ox + 1 + sj*6, br = oy + def.rows[si];
+            g.builds.push({ tiles:bd.roof.concat(bd.facade), w:3, h:bh, c:bc, r:br });
+            for(c=bc; c<bc+3; c++) for(r=br; r<br+bh; r++) hgSet(g, c, r, null, 1);
+          }
+        }
+      }
+    }
+  }
+
+  /* 街区之间的路 */
+  for(var gx=0; gx<=4; gx++){
+    var c0 = gx*(BLK+RD);
+    for(c=c0; c<c0+RD; c++) for(r=0; r<GH; r++) hgSet(g, c, r, 0, 0);
+  }
+  for(var gy=0; gy<=3; gy++){
+    var r0 = gy*(BLK+RD);
+    for(r=r0; r<r0+RD; r++) for(c=0; c<GW; c++) hgSet(g, c, r, 0, 0);
+  }
+
+  /* 道具 */
+  var used = {}, pid = 0;
+  function placeProp(pd, pc, pr){
+    for(var cc=pc; cc<pc+pd.w; cc++)
+      for(var rr=pr; rr<pr+pd.h; rr++){
+        if(used[cc+','+rr] || hgSolid(g, cc, rr)) return false;
+      }
+    for(cc=pc; cc<pc+pd.w; cc++) for(rr=pr; rr<pr+pd.h; rr++) used[cc+','+rr] = 1;
+    g.props.push({ id:pid++, kind:pd.kind, name:pd.name, tiles:pd.tiles,
+                   c:pc, r:pr, w:pd.w, h:pd.h, solid:pd.solid, ph:Math.random()*6.28 });
+    return true;
+  }
+
+  for(by=0; by<3; by++){
+    for(bx=0; bx<4; bx++){
+      var ox2 = RD + bx*(BLK+RD), oy2 = RD + by*(BLK+RD);
+
+      /* 农场的作物垄：规整排列，视觉上像田 */
+      if(def.fields){
+        for(r=oy2+12; r<oy2+18; r+=2){
+          for(c=ox2+2; c<ox2+17; c+=2){
+            var ct2 = def.crops[(bx + by + c + r) % def.crops.length];
+            placeProp({ kind:'crop', name:'作物', tiles:[ct2], w:1, h:1, solid:0 }, c, r);
+          }
+        }
+      }
+
+      var want = (def.layout === 'room') ? 9 : 10;
+      for(var n=0; n<want; n++){
+        var pd = def.props[Math.floor(Math.random()*def.props.length)];
+        for(var tryN=0; tryN<28; tryN++){
+          var pc = ox2 + 1 + Math.floor(Math.random()*(BLK-2-pd.w));
+          var pr = oy2 + 1 + Math.floor(Math.random()*(BLK-2-pd.h));
+          if(placeProp(pd, pc, pr)) break;
+        }
+      }
+    }
+  }
+
+  HPROP = {}; HPROP_KEYS = [];
+  for(i=0;i<def.props.length;i++){
+    HPROP[def.props[i].kind] = { name:def.props[i].name, tiles:def.props[i].tiles };
+    HPROP_KEYS.push(def.props[i].kind);
+  }
+  if(def.fields){ HPROP.crop = { name:'作物', tiles:def.crops }; }
+
+  HUNT.g = g;
+  HUNT.mapDef = def;
+  HUNT.mapKey = def.key;
+  HUNT.props = g.props;
+  return g;
+}
+
+function huntFloorTile(c, r){
+  var g = HUNT.g;
+  if(!g) return [4,7];
+  var i = r*g.gw + c;
+  var fl = g.def.floors;
+  return fl[g.floor[i]] || null;
+}
+
+function huntWalkable(c, r){
+  var g = HUNT.g;
+  if(!g) return false;
+  if(c < 0 || r < 0 || c >= g.gw || r >= g.gh) return false;
+  return !g.solid[r*g.gw + c];
+}
+
+/* ---------------- 开局 ---------------- */
+function huntStart(charKey, mapKey){
+  HUNT.on = true;
+  HUNT.t = 0; HUNT.dur = 60;
+  HUNT.key = charKey;
+  HUNT.morph = ''; HUNT.morphT = 0; HUNT.morphedId = -1;
+  HUNT.sus = 0; HUNT.lives = 3; HUNT.inv = 0;
+  HUNT.caught = 0; HUNT.over = false; HUNT.win = false; HUNT.overT = 0;
+  HUNT.flashT = 0; HUNT.hintT = 4.4;
+  HUNT.hint = TOUCH ? '左摇杆走 · 贴到物件旁点「变身」'
+                    : 'WASD 走 · 贴到物件旁按 E 变身（手机点「变身」）';
+
+  if(!mapKey || !KMAPS[mapKey]){
+    var keys = ['city','town','farm','dungeon'];
+    mapKey = keys[Math.floor(Math.random()*keys.length)];
+  }
+  huntBuildMap(mapKey);
+
+  HUNT.px = (RD + 9)*KT; HUNT.py = (RD + 9)*KT;
+  HUNT.vx = 0; HUNT.vy = 0; HUNT.face = 0;
+  var guard = 0;
+  while(!huntCanStand(HUNT.px, HUNT.py, 6) && guard++ < 500){
+    HUNT.px += KT;
+    if(HUNT.px > GW*KT - 40){ HUNT.px = 60; HUNT.py += KT; }
+  }
+
+  var others = CHAR_KEYS.filter(function(kk){ return kk !== charKey; });
+  var hk = others[Math.floor(Math.random()*others.length)];
+  var hx0 = (RD + 3*(BLK+RD) + 9)*KT, hy0 = (RD + 2*(BLK+RD) + 9)*KT;
+  HUNT.hunter = { key:hk, x:hx0, y:hy0, face:0, state:'patrol', tx:0, ty:0, scan:0, daze:0 };
+  guard = 0;
+  while(!huntCanStand(HUNT.hunter.x, HUNT.hunter.y, 6) && guard++ < 500){
+    HUNT.hunter.x -= KT;
+    if(HUNT.hunter.x < 60){ HUNT.hunter.x = hx0; HUNT.hunter.y -= KT; }
+  }
+  huntNextPatrol();
+
+  HUNT.camX = HUNT.px - W/2/HSC;
+  HUNT.camY = HUNT.py - H/2/HSC;
+
+  G.scene = 'hunt';
+  try { SFX.sel(); } catch(e){ }
+}
+
+function huntNextPatrol(){
+  var hu = HUNT.hunter;
+  if(!hu) return;
+  var p = HUNT.props[Math.floor(Math.random()*HUNT.props.length)];
+  if(p){
+    hu.tx = (p.c + p.w/2)*KT + rnd(-8,8);
+    hu.ty = (p.r + p.h/2)*KT + rnd(10,20);
+  } else {
+    hu.tx = (RD + Math.random()*16)*KT;
+    hu.ty = (RD + Math.random()*16)*KT;
+  }
+  hu.state = 'patrol';
+}
+
+function huntExit(){
+  HUNT.on = false;
+  HUNT.morph = '';
+  /* 躲猫猫是从大厅进屋的，退出就回大厅 —— 大厅自己再「返回」才到主菜单 */
+  G.scene = 'huntpick';
+  try { SFX.sel(); } catch(e){ }
+}
+
+/* ---------------- 变身 ---------------- */
+function huntNearest(){
+  var best = null, bd = 1e9;
+  for(var i=0;i<HUNT.props.length;i++){
+    var p = HUNT.props[i];
+    var cx = (p.c + p.w/2)*KT, cy = (p.r + p.h/2)*KT;
+    var d = Math.sqrt((cx-HUNT.px)*(cx-HUNT.px) + (cy-HUNT.py)*(cy-HUNT.py));
+    if(d < bd){ bd = d; best = p; }
+  }
+  return { prop:best, d:bd };
+}
+
+function huntToggleMorph(){
+  if(HUNT.over) return;
+  if(HUNT.morph){
+    HUNT.morph = ''; HUNT.morphT = 0.4; HUNT.morphedId = -1;
+    HUNT.hint = '解除伪装'; HUNT.hintT = 1.0;
+    try { SFX.jump(); } catch(e){ }
+    return;
+  }
+  var nb = huntNearest();
+  if(nb.prop && nb.d < 42){
+    HUNT.morph = nb.prop.kind;
+    HUNT.morphedId = nb.prop.id;
+    HUNT.morphT = 0.6;
+    HUNT.px = (nb.prop.c + nb.prop.w/2)*KT;
+    HUNT.py = (nb.prop.r + nb.prop.h/2)*KT;
+    HUNT.vx = 0; HUNT.vy = 0;
+    HUNT.hint = '变成「' + nb.prop.name + '」—— 别乱动';
+    HUNT.hintT = 1.6;
+    try { SFX.sel(); } catch(e){ }
+  } else {
+    HUNT.hint = TOUCH ? '附近没有能变的物件 —— 走到垃圾桶 / 汽车 / 树旁边再点「变身」'
+                      : '附近没有能变的物件 —— 走到垃圾桶 / 汽车 / 树旁边再按';
+    HUNT.hintT = 1.8;
+    try { SFX.whiff(); } catch(e){ }
+  }
+}
+
+function huntCatch(){
+  HUNT.lives -= 1;
+  HUNT.caught += 1;
+  HUNT.sus = 0;
+  HUNT.inv = 2.4;
+  HUNT.flashT = 0.5;
+  HUNT.morph = ''; HUNT.morphedId = -1;
+  HUNT.px = (RD + 4 + Math.random()*10)*KT;
+  HUNT.py = (RD + 4 + Math.random()*10)*KT;
+  HUNT.vx = 0; HUNT.vy = 0;
+  var guard = 0;
+  while(!huntCanStand(HUNT.px, HUNT.py, 6) && guard++ < 300){
+    HUNT.px += KT;
+    if(HUNT.px > GW*KT - 40){ HUNT.px = 60; HUNT.py += KT; }
+  }
+  HUNT.hint = '被抓住了！还剩 ' + Math.max(0, HUNT.lives) + ' 条命';
+  HUNT.hintT = 2.2;
+  var hu = HUNT.hunter;
+  if(hu){ hu.state = 'daze'; hu.daze = 1.6; }
+  try { SFX.ko(); } catch(e){ }
+  if(HUNT.lives <= 0){
+    HUNT.over = true; HUNT.win = false; HUNT.overT = 0;
+    try { SFX.lose(); } catch(e){ }
+  }
+}
+
+/* ---------------- 碰撞 ---------------- */
+function huntSolidAt(c, r){
+  var g = HUNT.g;
+  if(!g) return true;
+  if(!huntWalkable(c, r)) return true;
+  for(var i=0;i<HUNT.props.length;i++){
+    var p = HUNT.props[i];
+    if(!p.solid) continue;
+    if(c >= p.c && c < p.c+p.w && r >= p.r && r < p.r+p.h) return true;
+  }
+  return false;
+}
+
+function huntCanStand(x, y, rad){
+  var c0 = Math.floor((x-rad)/KT), c1 = Math.floor((x+rad)/KT);
+  var r0 = Math.floor((y-rad)/KT), r1 = Math.floor((y+rad)/KT);
+  for(var c=c0; c<=c1; c++) for(var r=r0; r<=r1; r++) if(huntSolidAt(c, r)) return false;
+  return true;
+}
+
+/* ---------------- 更新 ---------------- */
+function huntUpdate(dt){
+  if(HUNT.flashT > 0) HUNT.flashT -= dt;
+  if(HUNT.hintT > 0) HUNT.hintT -= dt;
+  if(HUNT.morphT > 0) HUNT.morphT -= dt;
+  if(HUNT.inv > 0) HUNT.inv -= dt;
+
+  if(HUNT.over){
+    HUNT.overT += dt;
+    if(HUNT.overT > 0.6){
+      if(consume('enter') || consume(' ')){ huntStart(HUNT.key, HUNT.mapKey); return; }
+      if(consume('escape')){ huntExit(); return; }
+    }
+    return;
+  }
+  if(consume('escape')){ huntExit(); return; }
+
+  HUNT.t += dt;
+
+  var M = KEYMAP.solo;
+  var left = anyDown(M.left), right = anyDown(M.right);
+  var up = anyDown(M.up), down = anyDown(['s','arrowdown']);
+
+  var spd = 138 * (HUNT.morph ? 0.25 : 1);
+  var mx = 0, my = 0;
+  if(left) mx -= 1;
+  if(right) mx += 1;
+  if(up) my -= 1;
+  if(down) my += 1;
+  if(mx && my){ mx *= 0.707; my *= 0.707; }
+
+  HUNT.vx = mx * spd;
+  HUNT.vy = my * spd;
+  if(mx || my){
+    if(Math.abs(mx) > Math.abs(my)) HUNT.face = (mx > 0) ? 2 : 1;
+    else HUNT.face = (my > 0) ? 0 : 3;
+  }
+
+  var rad = 5;
+  var nx = HUNT.px + HUNT.vx*dt;
+  if(huntCanStand(nx, HUNT.py, rad)) HUNT.px = nx;
+  var ny = HUNT.py + HUNT.vy*dt;
+  if(huntCanStand(HUNT.px, ny, rad)) HUNT.py = ny;
+
+  HUNT.px = clamp(HUNT.px, 8, GW*KT - 8);
+  HUNT.py = clamp(HUNT.py, 8, GH*KT - 8);
+
+  if(anyPressed(['e','l'])) huntToggleMorph();
+
+  var hu = HUNT.hunter;
+  var dx = HUNT.px - hu.x, dy = HUNT.py - hu.y;
+  var dist = Math.sqrt(dx*dx + dy*dy);
+
+  var inCone = false;
+  if(hu.state !== 'daze' && dist < 340){
+    var vx = 0, vy = 0;
+    if(hu.face === 0) vy = 1; else if(hu.face === 1) vx = -1;
+    else if(hu.face === 2) vx = 1; else vy = -1;
+    var dot = (dx*vx + dy*vy) / (dist || 1);
+    if(dot > 0.15) inCone = true;
+  }
+
+  var moving = (Math.abs(HUNT.vx) + Math.abs(HUNT.vy)) > 6;
+  var rate = -0.50;
+  if(inCone){
+    if(!HUNT.morph) rate = 1.35;
+    else if(moving) rate = 1.05;
+    else rate = 0.36;
+  } else if(HUNT.morph && !moving){
+    rate = -0.85;
+  }
+  if(hu.state === 'scan' && dist < 64 && HUNT.morph) rate = 1.8;
+  HUNT.sus = clamp(HUNT.sus + rate*dt, 0, 1);
+
+  if(HUNT.sus >= 0.999 && hu.state !== 'chase' && hu.state !== 'daze'){
+    hu.state = 'chase'; HUNT.flashT = 0.36;
+    HUNT.hint = '被发现了 —— 跑！'; HUNT.hintT = 1.6;
+    try { SFX.ko(); } catch(e){ }
+  }
+
+  if(hu.state === 'daze'){
+    hu.daze -= dt;
+    if(hu.daze <= 0) huntNextPatrol();
+  } else if(hu.state === 'chase'){
+    var ax = HUNT.px - hu.x, ay = HUNT.py - hu.y;
+    var ad = Math.sqrt(ax*ax + ay*ay) || 1;
+    hu.face = (Math.abs(ax) > Math.abs(ay)) ? (ax > 0 ? 2 : 1) : (ay > 0 ? 0 : 3);
+    var s = 170 * dt;
+    var hx2 = hu.x + ax/ad*s, hy2 = hu.y + ay/ad*s;
+    if(huntCanStand(hx2, hu.y, 5)) hu.x = hx2;
+    if(huntCanStand(hu.x, hy2, 5)) hu.y = hy2;
+    if(ad < 17 && HUNT.inv <= 0) huntCatch();
+    if(HUNT.sus < 0.24) huntNextPatrol();
+  } else if(hu.state === 'scan'){
+    hu.scan += dt;
+    if(hu.scan >= 1.9) huntNextPatrol();
+  } else {
+    var tdx = hu.tx - hu.x, tdy = hu.ty - hu.y;
+    var td = Math.sqrt(tdx*tdx + tdy*tdy);
+    if(td < 8){
+      hu.state = 'scan'; hu.scan = 0;
+    } else {
+      hu.face = (Math.abs(tdx) > Math.abs(tdy)) ? (tdx > 0 ? 2 : 1) : (tdy > 0 ? 0 : 3);
+      var hs = 88 * (1 + 0.35*(HUNT.t/HUNT.dur)) * dt;
+      var hnx = hu.x + tdx/td*hs, hny = hu.y + tdy/td*hs;
+      if(huntCanStand(hnx, hu.y, 5)) hu.x = hnx; else hu.tx = hu.x + rnd(-40,40);
+      if(huntCanStand(hu.x, hny, 5)) hu.y = hny; else hu.ty = hu.y + rnd(-40,40);
+    }
+  }
+
+  var vw = W / HSC, vh = H / HSC;
+  var wantX = clamp(HUNT.px - vw/2, 0, Math.max(0, GW*KT - vw));
+  var wantY = clamp(HUNT.py - vh/2, 0, Math.max(0, GH*KT - vh));
+  var ek = 1 - Math.pow(0.0015, dt);
+  HUNT.camX += (wantX - HUNT.camX) * ek;
+  HUNT.camY += (wantY - HUNT.camY) * ek;
+
+  if(HUNT.t >= HUNT.dur && !HUNT.over){
+    HUNT.over = true; HUNT.win = true; HUNT.overT = 0;
+    try { SFX.win(); } catch(e){ }
+  }
+}
+
+/* ---------------- 画 ---------------- */
+var KCHARS = {
+  souyi:[0,0], zyg:[1,0], huxiaomei:[0,1], lanjingling:[1,1],
+  doubao:[0,4], changchengpao:[1,4], xiaoshouzi:[0,8], mayi:[1,9]
+};
+
+function hw2s(wx, wy){
+  return { x:(wx - HUNT.camX)*HSC, y:(wy - HUNT.camY)*HSC };
+}
+
+function drawHuntActor(wx, wy, key, face, size, alpha, tint){
+  var im = KIMG.chars;
+  var cr = KCHARS[key] || [0,0];
+  var p = hw2s(wx, wy);
+  var s = size * HSC;
+  var moving = (key === HUNT.key) && ((Math.abs(HUNT.vx) + Math.abs(HUNT.vy)) > 6);
+  var bob = moving ? Math.sin(G.t*15) * 1.4 : 0;
+
+  ctx.save();
+  if(alpha !== undefined && alpha < 1) ctx.globalAlpha = clamp(alpha, 0, 1);
+
+  ctx.fillStyle = 'rgba(0,0,0,.30)';
+  ctx.beginPath();
+  ctx.ellipse(p.x, p.y + s*0.44, s*0.34, s*0.15, 0, 0, 6.283);
+  ctx.fill();
+
+  if(tint){
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = tint;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y + s*0.42, s*0.40, s*0.19, 0, 0, 6.283);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  if(im){
+    ctx.save();
+    ctx.translate(p.x, p.y + bob);
+    if(face === 1) ctx.scale(-1, 1);
+    kTile(im, cr[0], cr[1], -s/2, -s/2, s, s);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = '#e8c39a';
+    ctx.beginPath(); ctx.arc(p.x, p.y + bob, s*0.34, 0, 6.283); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawHuntWorld(){
+  var g = HUNT.g;
+  if(!g) return;
+  var img = KIMG[g.def.tex];
+  var vw = W/HSC, vh = H/HSC;
+  var c0 = Math.max(0, Math.floor(HUNT.camX/KT) - 1);
+  var c1 = Math.min(GW-1, Math.ceil((HUNT.camX+vw)/KT) + 1);
+  var r0 = Math.max(0, Math.floor(HUNT.camY/KT) - 1);
+  var r1 = Math.min(GH-1, Math.ceil((HUNT.camY+vh)/KT) + 1);
+  var s = KT*HSC;
+
+  ctx.fillStyle = g.def.base || '#0a0c12';
+  ctx.fillRect(0, 0, W, H);
+
+  for(var r=r0; r<=r1; r++){
+    for(var c=c0; c<=c1; c++){
+      var t = huntFloorTile(c, r);
+      var x = (c*KT - HUNT.camX)*HSC, y = (r*KT - HUNT.camY)*HSC;
+      if(t) kTile(img, t[0], t[1], x, y, s+0.6, s+0.6);
+      else if(g.def.grass) kTile(KGRASS, 0, 0, x, y, s+0.6, s+0.6);
+      if(g.def.layout === 'room' && g.solid[r*g.gw + c]){
+        /* 地牢墙：单独一层石砖压上去 */
+        var wt = g.def.wall || [0,3];
+        kTile(img, wt[0], wt[1], x, y, s+0.6, s+0.6);
+      }
+    }
+  }
+}
+
+function drawHuntObjects(){
+  var g = HUNT.g;
+  if(!g) return;
+  var img = KIMG[g.def.tex];
+  var s = KT*HSC;
+  var i, k;
+
+  var list = [];
+  for(i=0;i<g.builds.length;i++){
+    var b = g.builds[i];
+    list.push({ y:(b.r + b.h/2)*KT, kind:'b', obj:b });
+  }
+  for(i=0;i<HUNT.props.length;i++){
+    var p = HUNT.props[i];
+    list.push({ y:(p.r + p.h/2)*KT, kind:'p', obj:p });
+  }
+  list.sort(function(a, b2){ return a.y - b2.y; });
+
+  for(i=0;i<list.length;i++){
+    var it = list[i];
+    if(it.kind === 'b'){
+      var bd = it.obj;
+      var bx = (bd.c*KT - HUNT.camX)*HSC, by = (bd.r*KT - HUNT.camY)*HSC;
+      var cs = KT*HSC;
+      if(bx < -cs*5 || by < -cs*5 || bx > W+cs*2 || by > H+cs*2) continue;
+      for(var rr=0; rr<bd.h; rr++){
+        for(var cc=0; cc<bd.w; cc++){
+          var t2 = bd.tiles[rr*bd.w + cc];
+          if(!t2) continue;
+          kTile(img, t2[0], t2[1], bx + cc*cs, by + rr*cs, cs+0.8, cs+0.8);
+        }
+      }
+    } else {
+      var p2 = it.obj;
+      var px = (p2.c*KT - HUNT.camX)*HSC, py = (p2.r*KT - HUNT.camY)*HSC;
+      if(px < -s*3 || py < -s*4 || px > W+s*2 || py > H+s*2) continue;
+      var tl = p2.tiles.length;
+      if(tl === 1){
+        /* 单格素材：按 w x h 铺满 */
+        for(var qy=0; qy<p2.h; qy++){
+          for(var qx=0; qx<p2.w; qx++){
+            kTile(img, p2.tiles[0][0], p2.tiles[0][1], px + qx*s, py + qy*s, s+0.6, s+0.6);
+          }
+        }
+      } else if(tl === p2.w && p2.h === 1){
+        /* 横向多格：顺着 x 排 */
+        for(k=0;k<tl;k++) kTile(img, p2.tiles[k][0], p2.tiles[k][1], px + k*s, py, s+0.6, s+0.6);
+      } else {
+        /* 其余按纵向排 */
+        for(k=0;k<tl;k++) kTile(img, p2.tiles[k][0], p2.tiles[k][1], px, py + k*s, s+0.6, s+0.6);
+      }
+    }
+  }
+}
+
+var HVIG = null;
+function drawHuntLight(){
+  if(!HVIG){ HVIG = document.createElement('canvas'); HVIG.width = W; HVIG.height = H; }
+  var g2 = HVIG.getContext('2d');
+  var dk = (HUNT.g && HUNT.g.def.dark) || 0.58;
+  g2.clearRect(0, 0, W, H);
+  g2.globalCompositeOperation = 'source-over';
+  g2.fillStyle = 'rgba(4,6,12,' + dk + ')';
+  g2.fillRect(0, 0, W, H);
+  g2.globalCompositeOperation = 'destination-out';
+
+  var pp = hw2s(HUNT.px, HUNT.py);
+  var rad = 150 * HSC;
+  var pg = g2.createRadialGradient(pp.x, pp.y, rad*0.18, pp.x, pp.y, rad);
+  pg.addColorStop(0, 'rgba(0,0,0,.96)');
+  pg.addColorStop(0.60, 'rgba(0,0,0,.56)');
+  pg.addColorStop(1, 'rgba(0,0,0,0)');
+  g2.fillStyle = pg;
+  g2.beginPath(); g2.arc(pp.x, pp.y, rad, 0, 6.283); g2.fill();
+
+  var hu = HUNT.hunter;
+  if(hu && hu.state !== 'daze'){
+    var hp = hw2s(hu.x, hu.y);
+    var dirA = (hu.face === 0) ? Math.PI/2 : (hu.face === 1) ? Math.PI : (hu.face === 2) ? 0 : -Math.PI/2;
+    var len = 290*HSC, half = 0.42;
+    var lg = g2.createRadialGradient(hp.x, hp.y, 8, hp.x, hp.y, len);
+    lg.addColorStop(0, 'rgba(0,0,0,.92)');
+    lg.addColorStop(0.72, 'rgba(0,0,0,.52)');
+    lg.addColorStop(1, 'rgba(0,0,0,0)');
+    g2.fillStyle = lg;
+    g2.beginPath();
+    g2.moveTo(hp.x, hp.y);
+    g2.arc(hp.x, hp.y, len, dirA-half, dirA+half);
+    g2.closePath(); g2.fill();
+  }
+  g2.globalCompositeOperation = 'source-over';
+  ctx.drawImage(HVIG, 0, 0);
+
+  if(hu && hu.state !== 'daze'){
+    var hp2 = hw2s(hu.x, hu.y);
+    var dirA2 = (hu.face === 0) ? Math.PI/2 : (hu.face === 1) ? Math.PI : (hu.face === 2) ? 0 : -Math.PI/2;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.14;
+    var lg2 = ctx.createRadialGradient(hp2.x, hp2.y, 6, hp2.x, hp2.y, 290*HSC);
+    lg2.addColorStop(0, 'rgba(255,240,190,.9)');
+    lg2.addColorStop(1, 'rgba(255,240,190,0)');
+    ctx.fillStyle = lg2;
+    ctx.beginPath();
+    ctx.moveTo(hp2.x, hp2.y);
+    ctx.arc(hp2.x, hp2.y, 290*HSC, dirA2-0.42, dirA2+0.42);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawHunt(){
+  ctx.imageSmoothingEnabled = false;
+  drawHuntWorld();
+
+  var nb = huntNearest();
+  var hlId = (nb.prop && nb.d < 42 && !HUNT.morph) ? nb.prop.id : -1;
+
+  drawHuntObjects();
+
+  if(hlId >= 0){
+    var hp = null;
+    for(var q=0;q<HUNT.props.length;q++) if(HUNT.props[q].id === hlId) hp = HUNT.props[q];
+    if(hp){
+      var gx = (hp.c*KT - HUNT.camX)*HSC, gy = (hp.r*KT - HUNT.camY)*HSC;
+      var gw = hp.w*KT*HSC, gh = hp.h*KT*HSC;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,226,120,.95)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6,5]);
+      ctx.lineDashOffset = -((G.t*22) % 11);
+      ctx.strokeRect(gx-4, gy-4, gw+8, gh+8);
+      ctx.restore();
+      pText('E', gx + gw/2, gy - 14, 15, '#ffe082', 'center', true);
+    }
+  }
+
+  var hu = HUNT.hunter;
+  if(hu){
+    drawHuntActor(hu.x, hu.y, hu.key, hu.face, 17, hu.state === 'daze' ? 0.55 : 1, '#ff4d6d');
+    if(hu.state === 'scan'){
+      var hp2 = hw2s(hu.x, hu.y);
+      var rr = 12 + hu.scan*46;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,228,130,' + (0.8*(1-hu.scan/1.9)) + ')';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(hp2.x, hp2.y, rr, 0, 6.283); ctx.stroke();
+      ctx.restore();
+      pText('?', hp2.x, hp2.y - 32, 22, '#ffe082', 'center');
+    }
+  }
+
+  var blink = (HUNT.inv > 0) ? (0.4 + 0.6*Math.abs(Math.sin(G.t*11))) : 1;
+  if(HUNT.morph){
+    var pd = HPROP[HUNT.morph];
+    var pw = (HUNT.px - HUNT.camX)*HSC, ph = (HUNT.py - HUNT.camY)*HSC;
+    var s = KT*HSC;
+    if(pd && pd.tiles){
+      var pdt = pd.tiles.length === 1 ? pd.tiles[0] : pd.tiles[0];
+      kTile(KIMG[HUNT.g.def.tex], pdt[0], pdt[1], pw - s/2, ph - s*0.75, s+0.6, s+0.6);
+      if(pd.tiles.length > 1){
+        kTile(KIMG[HUNT.g.def.tex], pd.tiles[1][0], pd.tiles[1][1], pw - s/2, ph + s*0.25, s+0.6, s+0.6);
+      }
+    }
+    if(HUNT.morphT > 0.3){
+      ctx.save();
+      ctx.globalAlpha = clamp((HUNT.morphT - 0.3)*1.6, 0, 0.30);
+      drawHuntActor(HUNT.px, HUNT.py, HUNT.key, HUNT.face, 16, 1, null);
+      ctx.restore();
+    }
+  } else {
+    drawHuntActor(HUNT.px, HUNT.py, HUNT.key, HUNT.face, 17, blink,
+                  CHARS[HUNT.key] ? CHARS[HUNT.key].c1 : '#5ee7df');
+  }
+
+  drawHuntLight();
+
+  if(HUNT.flashT > 0){
+    ctx.save();
+    ctx.globalAlpha = clamp(HUNT.flashT*1.4, 0, 0.55);
+    ctx.fillStyle = '#ff4d6d';
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  drawHuntHUD();
+  if(HUNT.over) drawHuntOver();
+  ctx.imageSmoothingEnabled = true;
+}
+
+/* ---------------- HUD ---------------- */
+function huntHeart(x, y, s, on){
+  ctx.save();
+  ctx.fillStyle = on ? '#ff5d7a' : 'rgba(120,120,140,.32)';
+  ctx.beginPath();
+  ctx.arc(x - s*0.5, y - s*0.2, s*0.5, Math.PI, 0);
+  ctx.arc(x + s*0.5, y - s*0.2, s*0.5, Math.PI, 0);
+  ctx.lineTo(x, y + s*1.15);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawHuntHUD(){
+  var bw = W - 520, bx = 260, by = 22;
+  pBox(bx, by, bw, 20, 'rgba(8,10,16,.80)', false);
+  var p = clamp(1 - HUNT.t/HUNT.dur, 0, 1);
+  ctx.fillStyle = (p > 0.3) ? '#3ddc84' : '#ff4d6d';
+  ctx.fillRect(bx+3, by+3, (bw-6)*p, 14);
+  pText(Math.max(0, Math.ceil(HUNT.dur - HUNT.t)) + ' 秒', W/2, by+14, 13, '#fff', 'center');
+
+  for(var i=0;i<3;i++) huntHeart(52 + i*34, 38, 15, i < HUNT.lives);
+
+  var sw = 210, sx = 240, sy = 62;
+  pText('可疑度', sx - 44, sy + 8, 13, P.dim, 'center');
+  pBox(sx, sy, sw, 15, 'rgba(8,10,16,.80)', false);
+  var sc = HUNT.sus;
+  ctx.fillStyle = (sc > 0.75) ? '#ff4d6d' : (sc > 0.4 ? '#ffd23f' : '#4fd8ff');
+  ctx.fillRect(sx+2, sy+2, (sw-4)*sc, 11);
+
+  var st = HUNT.morph ? ('已伪装 · ' + (HPROP[HUNT.morph] ? HPROP[HUNT.morph].name : HUNT.morph))
+                      : (HUNT.inv > 0 ? '刚被抓 · 短暂无敌' : '人类形态');
+  pText(st, sx + sw + 108, sy + 8, 14, HUNT.morph ? '#3ddc84' : P.text, 'center');
+
+  if(HUNT.hintT > 0){
+    ctx.save();
+    ctx.globalAlpha = clamp(HUNT.hintT*1.5, 0, 1);
+    pText(HUNT.hint, W/2, H - 58, 18, '#ffe082', 'center');
+    ctx.restore();
+  }
+
+  if(HUNT.g && HUNT.g.def){
+    pText(HUNT.g.def.name, W - 40, H - 90, 16, P.dim, 'right');
+  }
+
+  if(TOUCH){
+    /* 触屏：底部不写键位说明（摇杆和「变身」键本身就是说明），只留一个「退出」
+       右上角的「变身」也不画 —— 右下角已经有真按钮了，画两个是重复 */
+    drawPixelButton('hunt_quit', W - 196, 60, 164, 46, '退出', P.panelHi, false);
+  } else {
+    pText('WASD 走 · E 变身（手机点「变身」） · ESC 退出', 24, H - 22, 13, P.dim, 'left');
+    drawPixelButton('hunt_morph', W - 196, 60, 164, 46, HUNT.morph ? '解除伪装' : '变身', P.green, false);
+    drawPixelButton('hunt_quit', W - 196, 114, 164, 38, '退出', P.panelHi, false);
+  }
+}
+
+function drawHuntOver(){
+  ctx.save();
+  ctx.fillStyle = 'rgba(6,8,14,.84)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  pBox(W/2-330, 190, 660, 330, P.panel, true);
+  pCorners(W/2-330, 190, 660, 330, 20, HUNT.win ? '#3ddc84' : '#ff4d6d', 4);
+
+  pText(HUNT.win ? '藏 到 了 最 后' : '被 抓 住 了', W/2, 268, 44,
+        HUNT.win ? '#3ddc84' : '#ff4d6d', 'center');
+  pText(HUNT.win ? 'PROP HUNT · SURVIVED' : 'PROP HUNT · CAUGHT',
+        W/2, 306, 12, P.dim, 'center', true);
+
+  var line = HUNT.win
+    ? ('你在这张图上躲了 ' + Math.floor(HUNT.t) + ' 秒，只被抓 ' + HUNT.caught + ' 次')
+    : ('撑了 ' + Math.floor(HUNT.t) + ' 秒，被抓 ' + HUNT.caught + ' 次');
+  pText(line, W/2, 352, 18, P.text, 'center', false);
+  pText('角色：' + (CHARS[HUNT.key] ? CHARS[HUNT.key].name : HUNT.key)
+        + '　地图：' + (HUNT.g && HUNT.g.def ? HUNT.g.def.name : '-'),
+        W/2, 388, 14, P.dim, 'center');
+
+  drawPixelButton('hunt_again', W/2-330, 440, 310, 58, '再来一局', P.green, true);
+  drawPixelButton('hunt_back',  W/2+20,  440, 310, 58, '回主菜单', P.panelHi, false);
+
+  if(HUNT.overT > 0.6){
+    pText('Enter 再来一局 · ESC 返回', W/2, 528, 13, P.dim, 'center');
+  }
+}
+
+/* ============================================================
+   地图选择（四张 Kenney 地图 + 随机）
+   ============================================================ */
+var huntPickIdx = 0;
+var HPICK_KEYS = ['city', 'town', 'farm', 'dungeon', 'rand'];
+var HMETA = {
+  city:    { tag:'沥青 · 汽车 · 路灯', tip:'街区最开阔，猎手视野好' },
+  town:    { tag:'草地 · 大树 · 木栅栏', tip:'树多，绕着走最安全' },
+  farm:    { tag:'耕地 · 谷仓 · 牛羊', tip:'作物成垄，最好贴边蹲' },
+  dungeon: { tag:'石墙 · 木桶 · 骸骨', tip:'房间多，拐角最好藏' }
+};
+
+function huntStartPick(ck){
+  G.playerChar = ck;
+  G.scene = 'huntpick';
+  huntPickIdx = 0;
+  try { SFX.sel(); } catch(e){ }
+}
+
+/* 用真素材拼一张小预览（地砖 + 道具） */
+function huntPreview(key, x, y, w, h){
+  var def = KMAPS[key];
+  if(!def) return;
+
+  /* 有实机截图就用它铺满（cover），没有才现拼 tile */
+  var shot = HPREV[key];
+  if(shot){
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    var sc = Math.max(w/shot.width, h/shot.height);
+    var dw = shot.width*sc, dh = shot.height*sc;
+    ctx.drawImage(shot, x + (w-dw)/2, y + (h-dh)/2, dw, dh);
+    ctx.restore();
+    return;
+  }
+
+  var img = KIMG[def.tex];
+  if(!img) return;
+  var ts = 20;
+  var cols = Math.ceil(w/ts), rows = Math.ceil(h/ts);
+  var c, r, k;
+
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.fillStyle = def.base || '#141821';
+  ctx.fillRect(x, y, w, h);
+
+  for(r=0; r<rows; r++){
+    for(c=0; c<cols; c++){
+      var idx = (r === 0 || c === 0 || r === rows-1 || c === cols-1) ? 0 : 1;
+      var t = def.floors[idx] || def.floors[0];
+      if(t) kTile(img, t[0], t[1], x + c*ts, y + r*ts, ts+0.6, ts+0.6);
+      else if(def.grass) kTile(KGRASS, 0, 0, x + c*ts, y + r*ts, ts+0.6, ts+0.6);
+    }
+  }
+  if(def.layout === 'room' && def.wall){
+    for(c=0; c<cols; c++){
+      kTile(img, def.wall[0], def.wall[1], x + c*ts, y + ts, ts+0.6, ts+0.6);
+      kTile(img, def.wall[0], def.wall[1], x + c*ts, y + (rows-2)*ts, ts+0.6, ts+0.6);
+    }
+  }
+  var slots = [[1,2], [3,1], [2,2]];
+  for(k=0; k<3 && k<def.props.length; k++){
+    var pd = def.props[k];
+    var sx = x + slots[k][0]*ts, sy = y + slots[k][1]*ts;
+    for(r=0; r<pd.tiles.length; r++){
+      kTile(img, pd.tiles[r][0], pd.tiles[r][1], sx + (pd.tiles.length>1 && pd.w>1 ? r*ts : 0),
+            sy + (pd.tiles.length>1 && pd.w>1 ? 0 : r*ts), ts+0.6, ts+0.6);
+    }
+  }
+  ctx.restore();
+}
+
+function huntPreviewRand(x, y, w, h){
+  var hw = Math.floor(w/2), hh = Math.floor(h/2);
+  huntPreview('city', x, y, hw, hh);
+  huntPreview('town', x+hw, y, w-hw, hh);
+  huntPreview('farm', x, y+hh, hw, h-hh);
+  huntPreview('dungeon', x+hw, y+hh, w-hw, h-hh);
+}
+
+function drawHuntPick(){
+  drawBackground();
+  ctx.fillStyle = 'rgba(10,10,18,.90)';
+  ctx.fillRect(0, 0, W, H);
+
+  /* 触摸设备整块 UI 会被缩到一半左右：该放大的放大，键盘提示换成手指提示 */
+  var F_NAME = TOUCH ? 20 : 19;
+  var F_TAG  = TOUCH ? 13 : 11;
+  var F_GO   = TOUCH ? 14 : 12;
+  var F_TIP  = TOUCH ? 14 : 12;
+  var BTN_W  = TOUCH ? 210 : 176;
+  var BTN_H  = TOUCH ? 62 : 46;
+  var BTN_Y  = 548;
+
+  /* ---------------- 门面 ---------------- */
+  var HW_TITLE = '躲猫猫屋';
+  pBox(W/2-310, 48, 620, 74, P.panel, true);
+  pCorners(W/2-310, 48, 620, 74, 16, '#3ddc84', 4);
+  pText(HW_TITLE, W/2, 76, 30, '#3ddc84', 'center');
+  pText('P R O P   H U N T   H O U S E', W/2, 102, 10, P.dim, 'center', true);
+  pText('变成屋里的物件，骗过拿手电的猎手 —— 挑一张地图进屋', W/2, 136, 13, P.dim, 'center');
+
+  /* ---------------- 五张地图卡 ---------------- */
+  var cw = 196, gap = 18, ch = 236;
+  var totalW = cw*5 + gap*4;
+  var startX = (W - totalW)/2, startY = 152;
+  var i;
+
+  for(i=0; i<HPICK_KEYS.length; i++){
+    var mk = HPICK_KEYS[i];
+    var isRand = (mk === 'rand');
+    var def = isRand ? null : KMAPS[mk];
+    var x = startX + i*(cw+gap), y = startY;
+    var sel = (huntPickIdx === i);
+    var hov = inBtn({ x:x, y:y, w:cw, h:ch });
+
+    regBtn('hm_'+mk, x, y, cw, ch);
+
+    pBox(x, y, cw, ch, sel ? P.panelHi : (hov ? P.panel : P.panelLo), true);
+    pCorners(x-3, y-3, cw+6, ch+6, 16, sel ? '#3ddc84' : (hov ? P.dim : P.ink), 5);
+
+    var pw = cw-20, ph = 112;
+    if(isRand) huntPreviewRand(x+10, y+10, pw, ph);
+    else huntPreview(mk, x+10, y+10, pw, ph);
+
+    if(isRand){
+      ctx.save();
+      ctx.fillStyle = 'rgba(8,10,16,.66)';
+      ctx.fillRect(x+10, y+10, pw, ph);
+      ctx.restore();
+      pText('?', x+cw/2, y+10+ph/2+2, 46, '#3ddc84', 'center');
+    }
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0,0,0,.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x+9, y+9, pw+1, ph+1);
+    ctx.restore();
+
+    pText(isRand ? '随机' : def.name, x+cw/2, y+146, F_NAME,
+          sel ? '#3ddc84' : P.text, 'center');
+    pText(isRand ? '每局换一张' : HMETA[mk].tag, x+cw/2, y+172, F_TAG, P.dim, 'center');
+
+    /* 点一下就直接进屋 —— 卡片底下把这句写明白，省得以为还要再点一步 */
+    pText('▶ 进屋', x+cw/2, y+ch-16, F_GO,
+          sel ? '#3ddc84' : 'rgba(234,234,242,.40)', 'center');
+
+    if(sel){
+      pBox(x+cw/2-16, y+ch-5, 32, 4, '#3ddc84', false);
+    }
+  }
+
+  /* ---------------- 你带的谁 ---------------- */
+  var bx = startX, by = 408, bw = 300, bh = 118;
+  var ck = G.playerChar || 'souyi';
+  var chd = CHARS[ck] || CHARS.souyi;
+
+  pBox(bx, by, bw, bh, P.panelLo, true);
+  pCorners(bx-3, by-3, bw+6, bh+6, 14, P.ink, 4);
+
+  /* 固定头像框：蚂蚁那种横构图按短边缩，否则会横铺到名字上 */
+  var abx = bx+12, aby = by+18, ab = 82;
+  pBox(abx, aby, ab, ab, P.panelLo, true);
+  var aim = IMG[ck];
+  if(aim){
+    var asc = Math.min(ab/aim.width, ab/aim.height);
+    var aw = aim.width*asc, ah = aim.height*asc;
+    ctx.drawImage(aim, abx+(ab-aw)/2, aby+(ab-ah)/2, aw, ah);
+  }
+  pCorners(abx-3, aby-3, ab+6, ab+6, 12, '#3ddc84', 4);
+
+  pText(chd.name, bx+110, by+30, 20, P.text, 'left');
+  pText(chd.tag, bx+110, by+56, 12, P.dim, 'left');
+  pText('大招「' + chd.ultLine + '」', bx+110, by+82, TOUCH ? 13 : 11,
+        'rgba(234,234,242,.46)', 'left');
+
+  /* ---------------- 怎么玩 ---------------- */
+  var hx = bx + bw + 18, hy = by;
+  var hw = W - startX - hx, hh = bh;
+  var tips = [
+    ['01', '变身',   '贴到垃圾桶、汽车、树旁边',
+     TOUCH ? '点右下角「变身」变成它' : '按 E 变成它的样子'],
+    ['02', '别乱动', '变身后移速只剩 25%',       '站着不动可疑度才回落'],
+    ['03', '撑住',   '60 秒、3 条命',            '被抓住一次少一条']
+  ];
+
+  pBox(hx, hy, hw, hh, P.panelLo, true);
+  pCorners(hx-3, hy-3, hw+6, hh+6, 14, P.ink, 4);
+
+  var colW = (hw - 36) / 3;
+  for(i=0; i<3; i++){
+    var cx0 = hx + 18 + i*colW;
+    pText(tips[i][0], cx0, hy+26, 12, '#3ddc84', 'left', true);
+    pText(tips[i][1], cx0+34, hy+26, 15, P.text, 'left');
+    pText(tips[i][2], cx0, hy+66, F_TIP, P.dim, 'left');
+    pText(tips[i][3], cx0, hy+88, F_TIP, P.dim, 'left');
+    if(i < 2){
+      ctx.fillStyle = P.ink2;
+      ctx.fillRect(cx0 + colW - 18, hy+22, 2, hh-44);
+    }
+  }
+
+  /* ---------------- 底部按钮 ---------------- */
+  drawPixelButton('hunt_charchange', startX, BTN_Y, BTN_W, BTN_H, '换 个 角 色', P.cyan, false);
+  drawPixelButton('hunt_pickback', startX+BTN_W+18, BTN_Y, BTN_W, BTN_H, '← 返 回', P.panelHi, false);
+  pText(TOUCH ? '点地图进屋 · 「换个角色」换人' : 'A / D 选择 · Enter 进屋 · ESC 返回',
+        W - startX, BTN_Y + BTN_H/2, 13, P.dim, 'right');
+}
 /* ============================================================
    玩法模式选择
    ============================================================ */
@@ -2997,9 +4288,10 @@ function drawMode(){
 
   pTitleBar('选择玩法', 'S E L E C T   M O D E', 34);
 
-  var cw = 356, ch = 196, gapX = 22, gapY = 18;
+  /* 9 张卡 = 3 行，卡片高度压到 164 才放得下 */
+  var cw = 356, ch = 164, gapX = 22, gapY = 14;
   var startX = (W - (cw*3 + gapX*2))/2;
-  var startY = 132;
+  var startY = 112;
 
   for(var i=0;i<MODES.length;i++){
     var d = MODES[i];
@@ -3013,18 +4305,18 @@ function drawMode(){
     pBox(x, y, cw, ch, sel ? P.panelHi : (hov ? P.panel : P.panelLo), true);
     pCorners(x-3, y-3, cw+6, ch+6, 18, sel ? d.color : P.ink, 5);
 
-    pText(d.name, x+20, y+30, 26, sel ? d.color : P.text, 'left');
-    pText(d.en, x+cw-20, y+30, 12, sel ? d.color : P.dim, 'right', true);
+    pText(d.name, x+20, y+28, 24, sel ? d.color : P.text, 'left');
+    pText(d.en, x+cw-20, y+28, 11, sel ? d.color : P.dim, 'right', true);
 
     /* 标签（小字不加描边，否则糊成一团） */
     ctx.fillStyle = d.color;
-    ctx.fillRect(x+20, y+50, 74, 20);
+    ctx.fillRect(x+20, y+44, 72, 19);
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = 'bold 12px ' + FONT;
     ctx.fillStyle = P.ink;
-    ctx.fillText(d.tag, x+57, y+61);
+    ctx.fillText(d.tag, x+56, y+54);
     ctx.restore();
 
     /* 描述 */
@@ -3032,14 +4324,27 @@ function drawMode(){
     ctx.textAlign = 'left';
     ctx.font = 'bold 14px ' + FONT;
     ctx.fillStyle = sel ? P.text : 'rgba(234,234,242,.62)';
-    var lines = wrapText(d.desc, 306, 14);
-    for(var l=0;l<lines.length;l++){
-      ctx.fillText(lines[l], x+20, y+96 + l*22);
+    ctx.font = 'bold 13px ' + FONT;
+    var lines = wrapText(d.desc, 314, 13);
+    for(var l=0;l<lines.length && l<3;l++){
+      ctx.fillText(lines[l], x+20, y+86 + l*19);
     }
     ctx.restore();
 
-    /* 参数行 */
-    pText('回合 ' + (d.rounds || '-') + '　时间 ' + d.time + 's', x+20, y+ch-18, 12, P.dim, 'left', true);
+    /* 参数行 + 2D/3D 角标 */
+    pText('回合 ' + (d.rounds || '-') + '　时间 ' + d.time + 's', x+20, y+ch-16, 12, P.dim, 'left', true);
+    if(d.kind === '3d'){
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,77,109,.20)';
+      ctx.fillRect(x+cw-70, y+ch-30, 50, 20);
+      ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(x+cw-70, y+ch-30, 50, 20);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 11px ' + FONT_EN;
+      ctx.fillStyle = '#ff8fa3';
+      ctx.fillText('3D', x+cw-45, y+ch-20);
+      ctx.restore();
+    }
 
     if(sel){
       ctx.fillStyle = d.color;
@@ -3125,7 +4430,9 @@ function drawSelect(){
   pBox(206, 108, 420, 40, P.panelLo, true);
   pBox(654, 108, 380, 40, P.panelLo, true);
   pText('玩法：' + (G.mode ? G.mode.name : '经典对决'), 226, 128, 15, P.text, 'left');
-  pText('地图：' + (G.mapDef ? G.mapDef.name : '天台夜战'), 674, 128, 15, P.text, 'left');
+  /* 躲猫猫走的是 KMAPS（城市/小镇/农场/地牢），别再显示对战的「天台夜战」 */
+  pText(G.modeKey === 'hunt' ? '地图：回大厅挑' : ('地图：' + (G.mapDef ? G.mapDef.name : '天台夜战')),
+        674, 128, 15, P.text, 'left');
   pBox(1052, 108, 40, 40, P.panelLo, true);
   pText(isDuo ? '2P' : '1P', 1072, 128, 12, P.cyan, 'center', true);
 
@@ -3437,6 +4744,8 @@ function render(){
   if(G.scene === 'mode'){ drawMode(); drawFrameBorder(); return; }
   if(G.scene === 'map'){ drawMap(); drawFrameBorder(); return; }
   if(G.scene === 'help'){ drawHelp(); drawFrameBorder(); return; }
+  if(G.scene === 'huntpick'){ drawHuntPick(); drawFrameBorder(); return; }
+  if(G.scene === 'hunt'){ drawHunt(); drawFrameBorder(); return; }
 
   ctx.save();
   /* 镜头推拉：围绕焦点缩放（只影响世界，不影响 HUD） */
@@ -3509,6 +4818,15 @@ function menuKeys(){
     return;
   }
 
+  if(sc === 'huntpick'){
+    if(consume('a') || consume('arrowleft')){ huntPickIdx = clamp(huntPickIdx-1, 0, HPICK_KEYS.length-1); SFX.hover(); }
+    if(consume('d') || consume('arrowright')){ huntPickIdx = clamp(huntPickIdx+1, 0, HPICK_KEYS.length-1); SFX.hover(); }
+    if(consume('enter') || consume(' ')){ onBtn('hm_'+HPICK_KEYS[huntPickIdx]); }
+    if(consume('escape')){ G.scene = 'title'; SFX.sel(); }
+    if(consume('escape')){ G.scene = 'select'; selIdx = 0; SFX.sel(); }
+    return;
+  }
+
   if(sc === 'map'){
     if(consume('a') || consume('arrowleft')){ mapIdx = clamp(mapIdx-1, 0, MAPS.length-1); SFX.hover(); }
     if(consume('d') || consume('arrowright')){ mapIdx = clamp(mapIdx+1, 0, MAPS.length-1); SFX.hover(); }
@@ -3555,7 +4873,11 @@ function loop(ts){
   if(dt > 0.05) dt = 0.05;
   if(dt < 0) dt = 0;
 
-  if(G.scene !== 'fight'){
+  if(G.scene === 'hunt'){
+    G.t += dt;
+    huntUpdate(dt);
+    clearPressed();
+  } else if(G.scene !== 'fight'){
     G.t += dt;
     menuKeys();
     clearPressed();
@@ -3643,6 +4965,7 @@ Promise.all(jobs).then(function(){
     }
     mk += '</div>';
   }
+  mk += '<div id="morphBtn">变身</div>';
   mk += '<div id="pauseBtn">II</div>';
   pad.innerHTML = mk;
   wrap.appendChild(pad);
@@ -3652,10 +4975,13 @@ Promise.all(jobs).then(function(){
   wrap.insertBefore(vig, pad);
 
   var pauseBtn = pad.querySelector('#pauseBtn');
+  var morphBtn = pad.querySelector('#morphBtn');
 
   function mkOwner(id){
+    /* downKey 只给躲猫猫用：对打里摇杆没有「下」，俯视躲猫猫要能往下走 */
     var o = { id:id, keys:KEY[id], grp:pad.querySelector('.g' + (id === 'p1' ? 1 : 2)),
-              btn:{}, held:{}, stickId:null, ox:0, oy:0, r:1, jumpLock:false };
+              btn:{}, held:{}, stickId:null, ox:0, oy:0, r:1, jumpLock:false,
+              huntMode:false, downKey:'s' };
     o.stickEl = o.grp.querySelector('.stick');
     o.knobEl  = o.grp.querySelector('.knob');
     for(var i = 0; i < ACTS.length; i++){ o.btn[ACTS[i]] = o.grp.querySelector('.m' + i); }
@@ -3678,6 +5004,14 @@ Promise.all(jobs).then(function(){
   }
   function inFight(){
     return G.scene === 'fight' && !G.paused && G.phase !== 'over';
+  }
+  /* 躲猫猫也在玩，也要手柄：这是俯视四向移动 + 一个变身键 */
+  function isHunt(){
+    return G.scene === 'hunt' && typeof HUNT !== 'undefined' && !!HUNT && HUNT.on === true && !HUNT.over;
+  }
+  /* 手柄该不该挂 —— 对打 / 躲猫猫都算 */
+  function padActive(){
+    return inFight() || isHunt();
   }
   /* 触摸与鼠标统一成「触点」：桌面预览时能用鼠标拖摇杆、点按键 */
   function points(e){
@@ -3709,7 +5043,11 @@ Promise.all(jobs).then(function(){
     var nx = kx / max, ny = ky / max, dz = 0.26;
     setKey(o.keys.right, nx >  dz);
     setKey(o.keys.left,  nx < -dz);
-    if(ny < -dz * 1.1){
+    if(o.huntMode){
+      /* 躲猫猫是俯视四向移动：上下左右都是「走」，没有跳也没有蹲 */
+      setKey(o.keys.up, ny < -dz);
+      setKey(o.downKey, ny >  dz);
+    } else if(ny < -dz * 1.1){
       if(!o.jumpLock){ setKey(o.keys.up, true); o.jumpLock = true; }
     } else {
       setKey(o.keys.up, false);
@@ -3723,6 +5061,7 @@ Promise.all(jobs).then(function(){
     setKey(o.keys.left, false);
     setKey(o.keys.right, false);
     setKey(o.keys.up, false);
+    if(o.downKey) setKey(o.downKey, false);
     o.stickEl.classList.remove('active');
   }
 
@@ -3747,48 +5086,75 @@ Promise.all(jobs).then(function(){
   /* ---------------- 触摸事件 ---------------- */
   function onTouchStart(e){
     if(e.type === 'mousedown' && isTouch) return;
-    if(!inFight()) return;            /* 菜单交给原生 click */
-    e.preventDefault();
+    if(!padActive()) return;          /* 菜单交给原生 click */
+    var hunt = isHunt();
     var pts = points(e);
+    var handled = false;              /* 只有真吃掉的触摸才 preventDefault */
     for(var i = 0; i < pts.length; i++){
       var t = pts[i];
       var p = localPoint(t);
 
-      /* 暂停键 */
-      var pr = relRect(pauseBtn);
-      if(p.x >= pr.x - 6 && p.x <= pr.x + pr.w + 6 &&
-         p.y >= pr.y - 6 && p.y <= pr.y + pr.h + 6){
-        G.paused = true;
-        try{ SFX.sel(); }catch(err){}
-        continue;
+      /* 得分点：只有吃掉这条触摸才阻止默认，否则躲猫猫画面的「变身/退出」按钮点不动 */
+      var eat = false;
+
+      /* 暂停键（躲猫猫没暂停，CSS 已隐藏） */
+      if(!hunt){
+        var pr = relRect(pauseBtn);
+        if(p.x >= pr.x - 6 && p.x <= pr.x + pr.w + 6 &&
+           p.y >= pr.y - 6 && p.y <= pr.y + pr.h + 6){
+          G.paused = true;
+          try{ SFX.sel(); }catch(err){}
+          handled = true;
+          e.preventDefault();
+          continue;
+        }
+      }
+
+      /* 躲猫猫的变身键：画在 canvas 里那个太小又难点，这里给拇指区一个大的 */
+      if(hunt){
+        var mr = relRect(morphBtn);
+        var mdx = p.x - (mr.x + mr.w / 2), mdy = p.y - (mr.y + mr.h / 2);
+        if(mdx * mdx + mdy * mdy <= Math.pow(mr.w * 0.62, 2)){
+          morphBtn.classList.add('down');
+          setTimeout(function(){ morphBtn.classList.remove('down'); }, 140);
+          huntToggleMorph();
+          handled = true;
+          e.preventDefault();
+          continue;
+        }
       }
 
       var o = ownerOfPoint(p);
       if(o.stickId !== null && o.stickId !== t.identifier) { /* 摇杆已占用，允许按钮 */ }
 
-      /* 先判按钮（圆形命中） */
-      var hit = null;
-      for(var a = 0; a < ACTS.length; a++){
-        var act = ACTS[a];
-        if(o.held[act] !== null && o.held[act] !== undefined) continue;
-        var r = relRect(o.btn[act]);
-        var dx = p.x - (r.x + r.w / 2), dy = p.y - (r.y + r.h / 2);
-        if(dx * dx + dy * dy <= Math.pow(r.w * 0.60, 2)){ hit = act; break; }
+      /* 先判按钮（圆形命中）；躲猫猫没有对打键 */
+      if(!hunt){
+        var hit = null;
+        for(var a = 0; a < ACTS.length; a++){
+          var act = ACTS[a];
+          if(o.held[act] !== null && o.held[act] !== undefined) continue;
+          var r = relRect(o.btn[act]);
+          var dx = p.x - (r.x + r.w / 2), dy = p.y - (r.y + r.h / 2);
+          if(dx * dx + dy * dy <= Math.pow(r.w * 0.60, 2)){ hit = act; break; }
+        }
+        if(hit){ pressBtn(o, hit, t); handled = true; e.preventDefault(); continue; }
       }
-      if(hit){ pressBtn(o, hit, t); continue; }
 
       /* 再判摇杆 */
       if(o.stickId === null){
         var sr = relRect(o.stickEl);
         var sx = p.x - (sr.x + sr.w / 2), sy = p.y - (sr.y + sr.h / 2);
-        if(sx * sx + sy * sy <= Math.pow(sr.w * 0.80, 2)){ startStick(o, t, p); continue; }
+        if(sx * sx + sy * sy <= Math.pow(sr.w * 0.80, 2)){
+          startStick(o, t, p); handled = true; e.preventDefault(); continue;
+        }
       }
     }
+    if(handled) e.preventDefault();
   }
 
   function onTouchMove(e){
     if(e.type === 'mousemove' && isTouch) return;
-    if(!inFight()) return;
+    if(!padActive()) return;
     e.preventDefault();
     var pts = points(e);
     for(var i = 0; i < pts.length; i++){
@@ -3866,10 +5232,13 @@ Promise.all(jobs).then(function(){
     }
     lastFight = f;
 
-    setCls(pad, 'on', f);
+    setCls(pad, 'on', f || isHunt());
+    setCls(pad, 'hunt', isHunt());
     setCls(pad, 'duo', G.modeKey === 'duo');
     setCls(pad, 'solo', G.modeKey !== 'duo');
     setCls(pad, 'desk', !isTouch);
+    /* 摇杆在躲猫猫里要能往下走，对打里下压不算键 */
+    if(owners && owners.p1) owners.p1.huntMode = isHunt();
 
     if(f){
       var p1 = G.players[0], p2 = G.players[1];
@@ -3923,10 +5292,188 @@ Promise.all(jobs).then(function(){
     document.addEventListener('click', bootGo);
   }
 
+  /* ---------------- 测试接口 v4（新模式验收用） ---------------- */
+  window.__LEZI = {
+    /* 万能入口：在 IIFE 内部 eval，能读写所有闭包变量（BTNS / MUT / HUNT / G ...） */
+    x:function(code){ try { return eval(code); } catch(e){ return 'ERR:' + (e && e.message ? e.message : e); } },
+    scene:function(){
+      return { scene:G.scene, mode:G.modeKey, char:G.playerChar,
+               mutate:(MUT.cur ? MUT.cur.key : ''), mutT:+MUT.t.toFixed(2),
+               mutSpan:MUT.span, mutLog:MUT.log.slice() };
+    },
+    modes:function(){
+      return MODES.map(function(m){
+        return { key:m.key, name:m.name, kind:m.kind || '2d',
+                 fps:!!m.fps, hunt:!!m.hunt, mutate:!!m.mutate, time:m.time };
+      });
+    },
+    imgs:function(){ var n = 0, k; for(k in IMG){ if(IMG[k]) n++; } return n; },
+    chars:function(){
+      return CHAR_KEYS.map(function(k){
+        return { key:k, name:CHARS[k].name, hp:CHARS[k].hpMax, spd:CHARS[k].speed,
+                 atk:CHARS[k].stats.atk, spe:CHARS[k].stats.spe, def:CHARS[k].stats.def };
+      });
+    },
+    muts:function(){
+      return MUTS.map(function(m){ return { key:m.key, name:m.name, dmg:m.dmg, spd:m.spd, scale:m.scale }; });
+    },
+    toMode:function(){ G.scene = 'mode'; modeIdx = 0; return G.scene; },
+    pickMode:function(k){
+      for(var i=0;i<MODES.length;i++){
+        if(MODES[i].key === k){ onBtn('mode_' + i); return MODES[i].key; }
+      }
+      return '';
+    },
+    startMut:function(){
+      G.mode = modeByKey('muta'); G.modeKey = 'muta';
+      G.startMatch('souyi', 2, {});
+      return true;
+    },
+    rollMut:function(key){
+      for(var i=0;i<MUTS.length;i++){
+        if(MUTS[i].key === key){ MUT.cur = MUTS[i]; MUT.t = 0; MUT.log.push(key); return MUT.cur.name; }
+      }
+      return '';
+    },
+    tickMut:function(dt){
+      var n = Math.max(1, Math.round((dt || 1) / 0.05));
+      for(var i=0;i<n;i++) update(0.05);
+      return +MUT.t.toFixed(2);
+    },
+    hp:function(){ return G.players.map(function(p){ return +p.hp.toFixed(1); }); },
+    /* 命中距离探针：把对手摆到 dist 处挥一记轻击，返回「打没打到」。
+       专治「描述写着手长、代码里 rangeMul 根本没填」这类假话。 */
+    hitAt:function(dist){
+      var a = G.players[0], d = G.players[1];
+      if(!a || !d) return null;
+      a.x = 400; a.y = GROUND; a.facing = 1; a.vx = 0; a.state = 'idle';
+      d.x = 400 + dist; d.y = GROUND; d.vx = 0; d.state = 'idle';
+      d.blocking = false; d.hp = 9999;
+      a.hitDone = false; a.move = 'light';
+      a.checkHit(d, MOVES.light);
+      var R = MOVES.light.range * (a.def.rangeMul || 1);
+      return { hit: a.hitDone === true, range: +R.toFixed(1), fallback: a.x - 400 };
+    },
+    hit:function(who){
+      var a = G.players[0], d = G.players[1];
+      if(who === 'ai'){ a = G.players[1]; d = G.players[0]; }
+      var before = +d.hp.toFixed(1);
+      a.combo = 0; a.comboT = 0;          /* 清连段加成，伤害对比才是干净的单发值 */
+      d.blocking = false;
+      G.resolveHit(a, d, 'heavy');
+      return { before:before, after:+d.hp.toFixed(1), attacker:+a.hp.toFixed(1) };
+    },
+    uiClear:function(){ G.paused = false; G.banner = null; G.cine = null; G.hitstop = 0; return true; },
+    play:function(){ G.phase = 'play'; G.inputEnabled = true; G.introT = 2; return G.phase; },
+    freezeAI:function(){ if(G.players[1]){ G.players[1].isAI = false; G.players[1].atkCd = 99; } return true; },
+    setHp:function(i, v){
+      if(!G.players[i]) return 0;
+      G.players[i].hp = v; G.players[i].hpGhost = v;
+      return +G.players[i].hp.toFixed(1);
+    },
+    hpCap:function(){ return G.players.map(function(p){ return p.def.hpMax * ((G.mode && G.mode.hpMul) || 1); }); },
+    setKey:function(k, v){ keys[k] = !!v; if(v) pressed[k] = true; return !!keys[k]; },
+    clearKeys:function(){ for(var k in keys) keys[k] = false; for(var p in pressed) pressed[k] = false; return true; },
+    /* ---- 躲猫猫 ---- */
+    /* ---- 躲猫猫（俯视四地图） ---- */
+    hunt:function(){
+      var hu = HUNT.hunter || {};
+      return { on:HUNT.on, scene:G.scene, t:+HUNT.t.toFixed(2), dur:HUNT.dur,
+               lives:HUNT.lives, map:HUNT.mapKey, mapName:(HUNT.mapDef ? HUNT.mapDef.name : ''),
+               layout:(HUNT.mapDef ? HUNT.mapDef.layout : ''),
+               morph:HUNT.morph, sus:+HUNT.sus.toFixed(3), props:HUNT.props.length,
+               px:Math.round(HUNT.px), py:Math.round(HUNT.py),
+               vx:+HUNT.vx.toFixed(1), vy:+HUNT.vy.toFixed(1),
+               inv:+HUNT.inv.toFixed(2), morphT:+HUNT.morphT.toFixed(2),
+               camX:+HUNT.camX.toFixed(1), camY:+HUNT.camY.toFixed(1),
+               gw:(HUNT.g ? HUNT.g.gw : 0), gh:(HUNT.g ? HUNT.g.gh : 0),
+               builds:(HUNT.g ? HUNT.g.builds.length : 0),
+               solids:(HUNT.g ? HUNT.g.solid.reduce(function(a, b){ return a + b; }, 0) : 0),
+               hx:Math.round(hu.x || 0), hy:Math.round(hu.y || 0), hstate:(hu.state || ''),
+               imgs:KIMG.ok,
+               over:HUNT.over, win:HUNT.win, caught:HUNT.caught, key:HUNT.key };
+    },
+    huntMaps:function(){
+      var out = [], ks = ['city', 'town', 'farm', 'dungeon'];
+      for(var i=0;i<ks.length;i++){
+        var d = KMAPS[ks[i]];
+        out.push({ key:d.key, name:d.name, tex:d.tex, layout:d.layout,
+                   props:d.props.length, kinds:(function(dd){
+                     var r = []; for(var j=0;j<dd.props.length;j++) r.push(dd.props[j].kind);
+                     return r;
+                   })(d) });
+      }
+      return out;
+    },
+    huntPropKinds:function(){
+      var seen = {}, out = [];
+      for(var i=0;i<HUNT.props.length;i++){
+        var p = HUNT.props[i];
+        if(!seen[p.kind]){ seen[p.kind] = 1; out.push({ kind:p.kind, name:p.name, solid:p.solid }); }
+      }
+      return out;
+    },
+    huntStart:function(k, m){ huntStart(k || 'souyi', m || null); return HUNT.mapKey; },
+    huntPick:function(ck, idx){
+      huntStartPick(ck || 'souyi');
+      if(idx != null) huntPickIdx = clamp(idx, 0, HPICK_KEYS.length - 1);
+      return { scene:G.scene, idx:huntPickIdx, keys:HPICK_KEYS.slice() };
+    },
+    huntNear:function(){
+      var nb = huntNearest();
+      if(!nb.prop) return -1;
+      HUNT.px = (nb.prop.c + nb.prop.w/2) * KT;
+      HUNT.py = (nb.prop.r + nb.prop.h/2) * KT;
+      return Math.round(nb.d);
+    },
+    huntNearestInfo:function(){
+      var nb = huntNearest();
+      if(!nb.prop) return null;
+      return { kind:nb.prop.kind, name:nb.prop.name, d:Math.round(nb.d),
+               px:Math.round((nb.prop.c + nb.prop.w/2)*KT),
+               py:Math.round((nb.prop.r + nb.prop.h/2)*KT) };
+    },
+    huntWalk:function(x, y){ return huntCanStand(x, y, 5); },
+    huntMorph:function(){ huntToggleMorph(); return HUNT.morph; },
+    huntTick:function(dt){
+      var n = Math.max(1, Math.round((dt || 1) / 0.05));
+      for(var i=0;i<n;i++){ if(!HUNT.over) huntUpdate(0.05); else break; }
+      return +HUNT.t.toFixed(2);
+    },
+    huntSet:function(o){
+      if(o.px != null) HUNT.px = o.px;
+      if(o.sus != null) HUNT.sus = o.sus;
+      if(o.lives != null) HUNT.lives = o.lives;
+      if(o.inv != null) HUNT.inv = o.inv;
+      if(o.hx != null && HUNT.hunter) HUNT.hunter.x = o.hx;
+      if(o.hy != null && HUNT.hunter) HUNT.hunter.y = o.hy;
+      if(o.px != null && o.py != null){ HUNT.px = o.px; HUNT.py = o.py; }
+      if(o.hstate && HUNT.hunter) HUNT.hunter.state = o.hstate;
+      if(o.hfacing != null && HUNT.hunter) HUNT.hunter.face = o.hfacing;
+      if(o.morph !== undefined) HUNT.morph = o.morph;
+      if(o.hscan != null && HUNT.hunter) HUNT.hunter.scan = o.hscan;
+      return { px:Math.round(HUNT.px), py:Math.round(HUNT.py), morph:HUNT.morph,
+               vx:+HUNT.vx.toFixed(1), vy:+HUNT.vy.toFixed(1),
+               sus:+HUNT.sus.toFixed(3), map:HUNT.mapKey,
+               hstate:(HUNT.hunter ? HUNT.hunter.state : ''),
+               hx:Math.round(HUNT.hunter ? HUNT.hunter.x : 0),
+               hy:Math.round(HUNT.hunter ? HUNT.hunter.y : 0) };
+    },
+    huntCall:function(fn){ if(fn === 'catch'){ huntCatch(); return true; } return false; }
+  };
+
   /* ---------------- 测试接口 ---------------- */
   window.__PAD = {
     on:function(){ return pad.classList.contains('on'); },
     duo:function(){ return pad.classList.contains('duo'); },
+    hunt:function(){ return pad.classList.contains('hunt'); },
+    morphHit:function(){
+      /* 真点一次放大后的变身键，用来验「按下去有没有反应」 */
+      var before = !!(HUNT && HUNT.morph);
+      if(!isHunt()) return null;
+      huntToggleMorph();
+      return { before:before, after:!!HUNT.morph };
+    },
     press:function(owner, act){ pressBtn(owners[owner], act, { identifier:-1 }); },
     release:function(owner, act){ releaseBtn(owners[owner], act); },
     stick:function(owner, nx, ny){
@@ -3941,7 +5488,10 @@ Promise.all(jobs).then(function(){
         tickN: tickN,
         scene: G.scene, phase: G.phase, paused: !!G.paused,
         padOn: pad.classList.contains('on'),
+        huntPad: pad.classList.contains('hunt'),
+        huntMode: !!(owners.p1 && owners.p1.huntMode),
         duo: pad.classList.contains('duo'),
+        sKey: !!keys['s'],
         ultReady: owners.p1.btn.ult.classList.contains('ready'),
         down: owners.p1.btn.light.classList.contains('down'),
         keys:{ a:!!keys['a'], d:!!keys['d'], w:!!keys['w'],

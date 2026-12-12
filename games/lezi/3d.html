@@ -1354,47 +1354,76 @@ function randomCell(){
   return freeCells[(Math.random()*freeCells.length)|0];
 }
 
+/* 用 Soldier.glb 模板拼一个敌人外壳。
+   模板还没下完 / 下失败 → 返回 null，调用方就用胶囊体顶上。 */
+function buildBotModel(index){
+  if(!botTemplate) return null;
+
+  let model = null;
+  /* SkeletonUtils.clone 才能正确复制骨骼；普通 clone 会共享骨架 */
+  try{ model = cloneSkinned(botTemplate); }
+  catch(e){ model = botTemplate.clone(true); }
+
+  const tint = botMats[index % botMats.length];
+  model.traverse(o => {
+    if(o.isMesh || o.isSkinnedMesh){
+      o.material = o.material.clone();
+      o.material.color = tint.color;
+      o.material.emissive = new THREE.Color(tint.color).multiplyScalar(0.10);
+      o.frustumCulled = false;
+    }
+  });
+  /* 用模板量好的比例，克隆不再重复测包围盒 */
+  model.scale.setScalar(BOT_NORM.k);
+  model.position.y = BOT_NORM.y;
+
+  let mixer = null, actIdle = null, actRun = null;
+  if(botClips.length){
+    mixer = new THREE.AnimationMixer(model);
+    const idleClip = THREE.AnimationClip.findByName(botClips, 'Idle') || botClips[0];
+    const runClip  = THREE.AnimationClip.findByName(botClips, 'Run')
+                  || THREE.AnimationClip.findByName(botClips, 'Walk');
+    if(idleClip){ actIdle = mixer.clipAction(idleClip); actIdle.play(); }
+    if(runClip){
+      actRun = mixer.clipAction(runClip); actRun.play();
+      actRun.weight = 0;
+      mixer.setTime(Math.random() * 2);
+    }
+  }
+  return { model:model, mixer:mixer, actIdle:actIdle, actRun:actRun };
+}
+
+/* 模型下完之后热替换：位置 / 血量 / 红圈 / 命中体一律不动，只换外面那层壳。
+   ★ 不能 dispose 旧 geometry —— clone 出来的敌人是共享同一份几何体的。 */
+function applyBotModel(b){
+  if(!botTemplate || !b) return;
+  const g = b.mesh;
+  if(b.model) g.remove(b.model);
+  const built = buildBotModel(b.idx);
+  if(!built) return;
+  g.add(built.model);
+  b.model  = built.model;
+  b.mixer  = built.mixer;
+  b.actIdle = built.actIdle;
+  b.actRun  = built.actRun;
+  if(b.dead) built.model.visible = false;
+}
+
 function makeBot(index){
   const g = new THREE.Group();
 
-  let model = null, mixer = null, actIdle = null, actRun = null;
-  if(botTemplate){
-    /* SkeletonUtils.clone 才能正确复制骨骼；普通 clone 会共享骨架 */
-    try{ model = cloneSkinned(botTemplate); }
-    catch(e){ model = botTemplate.clone(true); }
-    const tint = botMats[index % botMats.length];
-    model.traverse(o => {
-      if(o.isMesh || o.isSkinnedMesh){
-        o.material = o.material.clone();
-        o.material.color = tint.color;
-        o.material.emissive = new THREE.Color(tint.color).multiplyScalar(0.10);
-        o.frustumCulled = false;
-      }
-    });
-    /* 用模板量好的比例，克隆不再重复测包围盒 */
-    model.scale.setScalar(BOT_NORM.k);
-    model.position.y = BOT_NORM.y;
-    g.add(model);
+  /* ★ 关键时刻：外壳可能还没下完。先摆个胶囊体，Soldier.glb 到了再换。 */
+  const built = buildBotModel(index);
+  const model = built ? built.model : new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.32, 1.0, 6, 12),
+    new THREE.MeshLambertMaterial({ color: botMats[index % botMats.length].color })
+  );
+  if(!built) model.position.y = 0.82;
+  g.add(model);
 
-    if(botClips.length){
-      mixer = new THREE.AnimationMixer(model);
-      const idleClip = THREE.AnimationClip.findByName(botClips, 'Idle') || botClips[0];
-      const runClip  = THREE.AnimationClip.findByName(botClips, 'Run')
-                    || THREE.AnimationClip.findByName(botClips, 'Walk');
-      if(idleClip){ actIdle = mixer.clipAction(idleClip); actIdle.play(); }
-      if(runClip){
-        actRun = mixer.clipAction(runClip); actRun.play();
-        actRun.weight = 0;
-        mixer.setTime(Math.random() * 2);
-      }
-    }
-  } else {
-    /* 兜底：胶囊体 */
-    const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 1.0, 6, 12),
-      new THREE.MeshLambertMaterial({ color:0xd8455f }));
-    m.position.y = 0.82;
-    g.add(m);
-  }
+  let mixer   = built ? built.mixer   : null;
+  let actIdle = built ? built.actIdle : null;
+  let actRun  = built ? built.actRun  : null;
 
   /* 脚下红圈：远距离也能一眼定位敌人，比「只有一条悬空血条」可读得多 */
   const ring = new THREE.Mesh(
@@ -1924,6 +1953,14 @@ function withTimeout(p, ms, tag){
   ]);
 }
 
+/* ============================================================
+   加载：先能玩，再好看
+   ------------------------------------------------------------
+   老版本是「地图 → 等 2.1MB 角色 → 放敌人 → 等 1.9MB 道具 → 才能开始」，
+   慢网 / 破电脑上要等十几秒。
+   现在首屏只做不联网也能做完的事（建图 / 放玩家 / 摆胶囊体敌人），
+   两个 GLB 全部丢后台，下完自动换上去 —— 换的时候玩家甚至已经在打了。
+   ============================================================ */
 async function preload(){
   const loader = new GLTFLoader();
 
@@ -1933,18 +1970,35 @@ async function preload(){
   window.__FPS_QUALITY0 = q0;
 
   stage('map');
-  setProgress(0.08, '正在生成地图…');
+  setProgress(0.15, '正在生成地图…');
   buildMap();
   resetPlayer();
-  await new Promise(r => setTimeout(r, 30));
+  await new Promise(r => setTimeout(r, 16));   /* 让出一帧，先把地图画出来 */
 
-  stage('soldier');
-  setProgress(0.30, '正在加载角色模型…');
+  stage('bots');
+  setProgress(0.55, '正在放置敌人…');
+  for(let i=0;i<BOT_NUM;i++) makeBot(i);
+
+  stage('ready');
+  setProgress(1, '可以开始了');
+  el.startBtn.style.display = 'inline-block';
+  el.bootMsg.textContent = touchMode ? '点「开始」，用左摇杆走、右摇杆转视角' : '点「开始」，鼠标会被锁定用于转视角';
+  window.__FPS_READY_MS = Math.round(performance.now());
+
+  /* ★ 不 await：美术资源慢慢下，不挡开局 */
+  hydrateArt(loader);
+}
+
+/* 后台补美术。整个函数里任何一步失败都只是「长得丑一点」，绝不影响能不能玩。 */
+async function hydrateArt(loader){
+  /* ---------- 1. 敌人模型 ---------- */
   try{
-    const gltf = await withTimeout(loader.loadAsync('./3d/Soldier.glb'), 15000, 'soldier');
+    window.__FPS_ART_SOLDIER = 'loading';
+    const gltf = await withTimeout(loader.loadAsync('./3d/Soldier.glb'), 25000, 'soldier');
     botTemplate = gltf.scene;
     botClips = gltf.animations || [];
     botTemplate.traverse(o => { if(o.isMesh || o.isSkinnedMesh) o.frustumCulled = false; });
+
     /* ★ 敌人模型降级到 Lambert：Mixamo 的 Soldier 带 MeshStandardMaterial（PBR + GGX），
        6 个蒙皮实例 × 全屏像素 = 低端核显最能吃掉帧数的一块。
        Lambert 支持蒙皮，换完动画照常播，观感在这个暗场景里几乎没差别。 */
@@ -1960,6 +2014,7 @@ async function preload(){
       });
       m.dispose && m.dispose();
     });
+
     /* 这个 GLB 是 Mixamo 标准角色：根节点 Character 自带 0.01 缩放，
        实际身高约 1.9 米，不需要再归一化。
        之前按 Box3 归一化会量到 0.37 米（蒙皮包围盒在绑定姿势下测不准），
@@ -1974,27 +2029,26 @@ async function preload(){
     }
     window.__FPS_ANIMS = botClips.map(a => a.name);
     window.__FPS_BOTNORM = { k:BOT_NORM.k, y:BOT_NORM.y, measuredY:sz.y };
+
+    /* 已经在场上的敌人全部换壳 */
+    for(const b of bots) applyBotModel(b);
+    window.__FPS_ART_SOLDIER = true;
   }catch(e){
     botTemplate = null;
     window.__FPS_ANIMS = [];
-    console.warn('Soldier.glb 加载失败，改用胶囊体敌人', e && e.message);
+    window.__FPS_ART_SOLDIER = false;
+    console.warn('Soldier.glb 没下来，继续用胶囊体敌人', e && e.message);
   }
 
-  stage('bots');
-  setProgress(0.62, '正在放置敌人…');
-  for(let i=0;i<BOT_NUM;i++){
-    makeBot(i);
-    await new Promise(r => setTimeout(r, 8));
+  /* ---------- 2. 道具 ---------- */
+  try{
+    window.__FPS_ART_PROPS = 'loading';
+    await placePropModels(loader);
+    window.__FPS_ART_PROPS = true;
+  }catch(e){
+    window.__FPS_PROPS = 0;
+    window.__FPS_ART_PROPS = false;
   }
-
-  stage('props');
-  setProgress(0.80, '正在布置掩体…');
-  try{ await placePropModels(loader); }catch(e){ window.__FPS_PROPS = 0; }
-
-  stage('done');
-  setProgress(1, '准备就绪');
-  el.startBtn.style.display = 'inline-block';
-  el.bootMsg.textContent = touchMode ? '点「开始」，用左摇杆走、右摇杆转视角' : '点「开始」，鼠标会被锁定用于转视角';
 }
 
 /* 把本地 GLB 道具摆进来当装饰 + 掩体 */

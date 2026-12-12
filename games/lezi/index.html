@@ -154,6 +154,102 @@
                 .5vw -.5vw 0 #0a0a12,-.5vw -.5vw 0 #0a0a12;}
   .rSub{font-size:3.6vw;color:#8f8fa6;letter-spacing:.2vw;}
 
+  /* ---------- 更新公告弹窗 ---------- */
+  #bulletin{position:fixed;inset:0;z-index:320;display:none;
+    align-items:center;justify-content:center;padding:2.4vh 2.4vw;
+    background:rgba(4,3,10,.88);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);}
+  #bulletin.on{display:flex;}
+
+  #bBox{position:relative;display:flex;flex-direction:column;
+    width:min(780px,94vw);max-height:95vh;max-height:95dvh;
+    background:linear-gradient(180deg,#171029 0%,#0b0914 58%,#120d20 100%);
+    border:.42vh solid #05040a;
+    box-shadow:0 0 0 .42vh #2c2452,
+               0 1.7vh 0 rgba(0,0,0,.55),
+               0 0 7vh rgba(120,80,255,.26) inset,
+               0 0 6vh rgba(120,80,255,.20);}
+
+  .bHead{flex:none;display:flex;align-items:center;justify-content:space-between;
+    gap:1.2vh;padding:1.8vh 1.8vh 1.4vh;border-bottom:.3vh solid #241d40;}
+  .bTitleWrap{display:flex;align-items:baseline;gap:1.1vh;min-width:0;}
+  .bTitle{font-size:clamp(15px,2.7vh,25px);font-weight:900;color:#ffd23f;
+    letter-spacing:.35vh;white-space:nowrap;
+    text-shadow:0 .28vh 0 #6d4f00,0 0 1.8vh rgba(255,210,63,.45);}
+  .bVer{font-size:clamp(9px,1.4vh,12px);font-weight:900;color:#08131a;
+    background:#4fd8ff;padding:.3vh .9vh;letter-spacing:.1vh;white-space:nowrap;
+    box-shadow:0 .28vh 0 #0f5c70;}
+  .bX{flex:none;width:clamp(32px,4.8vh,42px);height:clamp(32px,4.8vh,42px);
+    display:flex;align-items:center;justify-content:center;
+    font-family:inherit;font-size:clamp(17px,2.9vh,25px);font-weight:900;line-height:1;
+    color:#cfcbe8;background:#1d1734;border:.32vh solid #05040a;
+    box-shadow:0 0 0 .3vh #322a58,0 .55vh 0 rgba(0,0,0,.5);
+    cursor:pointer;touch-action:manipulation;}
+  .bX:active{transform:translateY(.4vh);background:#2a2148;}
+
+  .bBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    padding:1.6vh 1.8vh 1.3vh;
+    display:flex;flex-direction:column;gap:1.1vh;
+    scrollbar-width:thin;scrollbar-color:#3b3164 transparent;}
+  .bBody::-webkit-scrollbar{width:.9vh;}
+  .bBody::-webkit-scrollbar-thumb{background:#3b3164;}
+
+  .bItem{display:flex;align-items:flex-start;gap:1.1vh;}
+  .bTag{flex:none;display:inline-flex;align-items:center;justify-content:center;
+    min-width:clamp(21px,3.2vh,26px);height:clamp(21px,3.2vh,26px);
+    font-size:clamp(10px,1.6vh,13px);font-weight:900;color:#0b0914;
+    background:#ffd23f;box-shadow:0 .28vh 0 #6d4f00;}
+  .bTag.fix{background:#ff4d6d;color:#fff;box-shadow:0 .28vh 0 #7a1024;}
+  .bTag.up{background:#4fd8ff;color:#08131a;box-shadow:0 .28vh 0 #0f5c70;}
+  .bText{font-size:clamp(12px,1.9vh,15px);line-height:1.62;color:#dcd8f0;
+    word-break:break-word;}
+
+  .bTip{margin-top:.5vh;padding:1.1vh 1.3vh;
+    display:flex;align-items:flex-start;gap:1.1vh;
+    background:rgba(255,210,63,.07);border-left:.42vh solid #ffd23f;}
+  .bTip b{flex:none;font-size:clamp(11px,1.6vh,13px);font-weight:900;
+    color:#ffd23f;white-space:nowrap;}
+  .bTip span{font-size:clamp(11px,1.75vh,14px);line-height:1.6;color:#cfcbe8;
+    word-break:break-word;}
+
+  .bFoot{flex:none;padding:1.2vh 1.8vh 1.7vh;
+    border-top:.3vh solid #241d40;background:rgba(0,0,0,.22);}
+  .bOk{display:block;width:100%;
+    min-height:44px;height:clamp(44px,7.2vh,54px);
+    font-family:inherit;font-size:clamp(15px,2.2vh,19px);font-weight:900;
+    letter-spacing:.55vh;color:#0b0914;
+    background:linear-gradient(180deg,#ffe27a,#ffc31f);
+    border:.38vh solid #05040a;
+    box-shadow:0 0 0 .32vh #7a5a00,0 .8vh 0 rgba(0,0,0,.55);
+    cursor:pointer;touch-action:manipulation;}
+  .bOk:active{transform:translateY(.5vh);
+    box-shadow:0 0 0 .32vh #7a5a00,0 .25vh 0 rgba(0,0,0,.55);}
+
+  /* 横屏手机（矮）：把上下留白压扁，保证「我知道了」始终露出来 */
+  @media (max-height:430px){
+    #bulletin{padding:1.2vh 2vw;}
+    #bBox{width:min(780px,96vw);max-height:97vh;}
+    .bHead{padding:1vh 2.4vh .8vh;}
+    .bTitle{font-size:16px;}
+    .bX{width:32px;height:32px;font-size:18px;}
+    .bBody{padding:.9vh 2.4vh .7vh;gap:.7vh;}
+    .bText{font-size:12px;line-height:1.5;}
+    .bTip{padding:.8vh 1.1vh;}
+    .bTip span{font-size:11.5px;}
+    .bFoot{padding:.8vh 2.4vh 1.1vh;}
+    .bOk{height:44px;min-height:44px;font-size:15px;letter-spacing:.4vh;}
+  }
+
+  /* 竖屏窄手机：内容占满宽度，正文自动换行 */
+  @media (max-width:520px){
+    #bulletin{padding:2.6vh 3vw;}
+    #bBox{width:96vw;}
+    .bHead{padding:1.4vh 1.3vh 1.1vh;}
+    .bBody{padding:1.2vh 1.3vh 1vh;}
+    .bFoot{padding:1vh 1.3vh 1.4vh;}
+  }
+
   /* ---------- 启动页 ---------- */
   #boot{position:fixed;inset:0;z-index:200;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -176,6 +272,30 @@
     animation:bootPulse 1.7s ease-in-out infinite;}
   @keyframes bootPulse{0%,100%{transform:translateY(0);}50%{transform:translateY(-.55vh);}}
   .bootTip{margin-top:calc(var(--u) * 3.4);font-size:min(calc(var(--u) * 2.2),1.9vw);color:#8f8fa6;letter-spacing:.25vh;}
+  /* ---------- 联机入口（主菜单右上角 DOM 叠层，不动 canvas 布局） ---------- */
+  #onlineEntry{position:fixed;z-index:60;right:calc(var(--u) * 2.2);top:calc(var(--u) * 2.2);
+    display:none;align-items:center;gap:calc(var(--u) * 1.1);
+    padding:calc(var(--u) * 1.05) calc(var(--u) * 2.2);
+    background:#1e1e2a;color:#eaeaf2;text-decoration:none;
+    border:calc(var(--u) * .5) solid #0a0a12;
+    box-shadow:inset 0 calc(var(--u) * .5) 0 rgba(255,255,255,.14),
+               inset 0 calc(var(--u) * -.6) 0 rgba(0,0,0,.42),
+               0 calc(var(--u) * .9) 0 rgba(0,0,0,.62);
+    font-weight:800;letter-spacing:.12vh;}
+  #onlineEntry b{display:flex;align-items:center;justify-content:center;
+    width:calc(var(--u) * 4.2);height:calc(var(--u) * 4.2);
+    background:#4ade5e;color:#04240f;font-size:calc(var(--u) * 2.3);}
+  #onlineEntry span{font-size:calc(var(--u) * 2.2);}
+
+  /* ---------- 联机角标（按房间开局后挂在左上角） ---------- */
+  #onlineBadge{position:fixed;z-index:60;left:calc(var(--u) * 2.2);top:calc(var(--u) * 2.2);
+    display:none;flex-direction:column;gap:calc(var(--u) * .35);
+    padding:calc(var(--u) * .9) calc(var(--u) * 1.7);
+    background:rgba(10,10,18,.74);color:#eaeaf2;
+    border:calc(var(--u) * .35) solid rgba(74,222,94,.62);
+    font-size:calc(var(--u) * 1.85);letter-spacing:.05vh;pointer-events:none;}
+  #onlineBadge b{color:#4ade5e;font-size:calc(var(--u) * 2.15);letter-spacing:.15vh;}
+
 </style>
 </head>
 <body>
@@ -194,6 +314,22 @@
   <div id="bootBtn">点 我 开 始</div>
   <div class="bootTip">建议全屏 · 双手横握</div>
 </div>
+
+<div id="bulletin" role="dialog" aria-modal="true" aria-labelledby="bTitle">
+  <div id="bBox">
+    <div class="bHead">
+      <div class="bTitleWrap">
+        <span class="bTitle" id="bTitle">更新公告</span>
+        <span class="bVer" id="bVer">v1.0</span>
+      </div>
+      <button type="button" class="bX" id="bX" aria-label="关闭公告">×</button>
+    </div>
+    <div class="bBody" id="bBody"></div>
+    <div class="bFoot">
+      <button type="button" class="bOk" id="bOk">我知道了</button>
+    </div>
+  </div>
+</div>
 <script>
 (function(){
 'use strict';
@@ -205,6 +341,33 @@ var cv = document.getElementById('cv');
 var TOUCH = (!!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches))
          || /(^|[?&])touch=1/.test(location.search);
 var ctx = cv.getContext('2d');
+
+/* ============================================================
+   公告弹窗 · 内容配置（这是文件顶部，找得到、改得动）
+   ------------------------------------------------------------
+   以后要改公告，只改下面这个 BULLETIN 就够：
+     title   —— 大标题
+     version —— 右上角那个小版本号
+     items   —— 更新内容，一条一个 { tag, text }
+                tag 只能填「新」「优」「修」三种，颜色不一样
+     tip     —— 底下的温馨提示，不想显示就写空字符串 ''
+     id      —— ★ 关键：换成一个新字符串（比如 'b2'），
+                所有人就会重新看到一次；不换就永远不再弹
+   ============================================================ */
+var BULLETIN = {
+  id: 'b1',
+
+  title: '更新公告',
+  version: 'v1.1',
+
+  items: [
+    { tag: '新', text: '3D 枪战开场大幅提速：低配电脑点开就能进，不用再干等模型下载。' },
+    { tag: '优', text: '联机大厅支持 2~8 人组队，4 位房间号可以一键复制、一键拉人。' },
+    { tag: '修', text: '修掉了手机横屏时登录按钮被挤出屏幕、点不到的问题。' }
+  ],
+
+  tip: '游戏进度存在本机浏览器里，清理浏览器缓存或者换设备，会看不到旧记录。'
+};
 
 /* ---------------- 工具 ---------------- */
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
@@ -4738,6 +4901,9 @@ function render(){
   BTNS.length = 0;
   ctx.clearRect(0,0,W,H);
 
+  /* 联机入口只在主菜单出现；开局带房间进来时换成左上角房间角标 */
+  if(typeof syncOnlineEntry === 'function') syncOnlineEntry();
+
   if(G.scene === 'title'){ drawTitle(); drawFrameBorder(); return; }
   if(G.scene === 'select'){ drawSelect(); drawFrameBorder(); return; }
   if(G.scene === 'diff'){ drawDiff(); drawFrameBorder(); return; }
@@ -4866,12 +5032,16 @@ function menuKeys(){
    主循环
    ============================================================ */
 var last = 0;
+/* 公告弹窗打开时把它设成 true：主循环只画不动，谁也甭想偷偷开局 */
+var UI_LOCK = false;
 function loop(ts){
   if(!last) last = ts;
   var dt = (ts - last)/1000;
   last = ts;
   if(dt > 0.05) dt = 0.05;
   if(dt < 0) dt = 0;
+
+  if(UI_LOCK){ render(); requestAnimationFrame(loop); return; }
 
   if(G.scene === 'hunt'){
     G.t += dt;
@@ -4930,6 +5100,235 @@ Promise.all(jobs).then(function(){
   requestAnimationFrame(loop);
 });
 
+
+  /* ============================================================
+     联机大厅入口 / 房间开局落地
+     ------------------------------------------------------------
+     单机玩法一行不动，这里只加两块 DOM：
+       · 主菜单右上角一个「联机大厅」按钮（要画进 canvas 就得挪主菜单布局，风险太大）
+       · 带 ?online=1&map=city&code=1234&nick=玩家0001 进来时，等启动页点掉、
+         贴图齐了，直接按房间约定的地图开局，左上角挂一个房间角标
+     ============================================================ */
+  var QS = new URLSearchParams(location.search);
+  var ONL = {
+    on:   QS.get('online') === '1',
+    code: (QS.get('code') || '').replace(/\D/g, '').slice(0, 4),
+    map:  QS.get('map') || '',
+    nick: QS.get('nick') || ''
+  };
+
+  var ONLLINK = document.createElement('a');
+  ONLLINK.id = 'onlineEntry';
+  ONLLINK.href = 'login.html';
+  ONLLINK.innerHTML = '<b>\u8054</b><span>\u8054\u673a\u5927\u5385</span>';
+  document.body.appendChild(ONLLINK);
+
+  var ONLBADGE = null;
+  if(ONL.on){
+    ONLBADGE = document.createElement('div');
+    ONLBADGE.id = 'onlineBadge';
+    ONLBADGE.innerHTML = '<b>' + (ONL.code ? '\u623f\u95f4 ' + ONL.code : '\u8054\u673a\u5bf9\u5c40') + '</b>' +
+                         '<span>' + (ONL.nick || '') + '</span>';
+    document.body.appendChild(ONLBADGE);
+  }
+
+  var onlLinkShown = null, onlBadgeShown = null;
+  function syncOnlineEntry(){
+    var wantLink = (G.scene === 'title') && !ONL.on;
+    if(wantLink !== onlLinkShown){
+      onlLinkShown = wantLink;
+      ONLLINK.style.display = wantLink ? 'flex' : 'none';
+    }
+    if(ONLBADGE){
+      var wantBadge = (G.scene === 'hunt');
+      if(wantBadge !== onlBadgeShown){
+        onlBadgeShown = wantBadge;
+        ONLBADGE.style.display = wantBadge ? 'flex' : 'none';
+      }
+    }
+  }
+
+  /* 房间开局：等启动页点掉 + 贴图加载完，再按约定地图直接进屋 */
+  if(ONL.on){
+    var onlMap = KMAPS[ONL.map] ? ONL.map : 'city';
+    var onlEntered = false;
+    var onlTry = function(tries){
+      if(onlEntered) return;
+      var bootEl = document.getElementById('boot');
+      var bootGone = !bootEl || bootEl.classList.contains('hide') || bootEl.style.display === 'none';
+      /* 最多等 15 秒（贴图万一挂了，也不能一直干等） */
+      if((bootGone && KIMG.ok >= 5) || tries > 75){
+        onlEntered = true;
+        huntStart(G.playerChar || 'souyi', onlMap);
+        return;
+      }
+      setTimeout(function(){ onlTry(tries + 1); }, 200);
+    };
+    setTimeout(function(){ onlTry(0); }, 200);
+  }
+
+
+
+/* ============================================================
+   公告弹窗 v1
+   ------------------------------------------------------------
+   三条规矩：
+     1. 启动页点掉之后才弹；弹窗没关，游戏就冻着（按什么都不动）
+     2. 只有三种关法：点「我知道了」、点右上角 ×、点旁边的空白
+     3. 关掉就把 BULLETIN.id 记在本机，下次不再弹
+        想再看一遍：网址后面加 ?bulletin=1
+   ============================================================ */
+(function(){
+  var el = document.getElementById('bulletin');
+  if(!el) return;
+  var body   = document.getElementById('bBody');
+  var bOk    = document.getElementById('bOk');
+  var bX     = document.getElementById('bX');
+  var bTitle = document.getElementById('bTitle');
+  var bVer   = document.getElementById('bVer');
+  if(!body || !bOk || !bX || !bTitle || !bVer) return;
+
+  /* ---- 本机能不能记事 ---- */
+  var LS_KEY = 'lezi.bulletin.read';
+  var lsOK = false;
+  try{
+    window.localStorage.setItem('__lezi_probe', '1');
+    window.localStorage.removeItem('__lezi_probe');
+    lsOK = true;
+  }catch(e){ lsOK = false; }
+
+  function readMark(){
+    if(!lsOK) return '';
+    try{ return window.localStorage.getItem(LS_KEY) || ''; }catch(e){ return ''; }
+  }
+  function writeMark(v){
+    if(!lsOK) return;
+    try{ window.localStorage.setItem(LS_KEY, v); }catch(e){}
+  }
+
+  var FORCE = /(^|[?&])bulletin=1/.test(location.search);
+  var NO_BULLETIN = /(^|[?&])nobulletin=1/.test(location.search);
+  var isOpen = false;
+  var openedAt = 0;
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+      return c === '&' ? '&amp;' : (c === '<' ? '&lt;' : (c === '>' ? '&gt;' : '&quot;'));
+    });
+  }
+
+  function paint(){
+    bTitle.textContent = BULLETIN.title || '更新公告';
+    bVer.textContent = BULLETIN.version || '';
+    var h = '';
+    var list = BULLETIN.items || [];
+    for(var i = 0; i < list.length; i++){
+      var it = list[i] || {};
+      var tag = it.tag || '新';
+      var cls = tag === '修' ? 'bTag fix' : (tag === '优' ? 'bTag up' : 'bTag');
+      h += '<div class="bItem"><span class="' + cls + '">' + esc(tag) + '</span>' +
+           '<span class="bText">' + esc(it.text) + '</span></div>';
+    }
+    if(BULLETIN.tip){
+      h += '<div class="bTip"><b>温馨提示</b><span>' + esc(BULLETIN.tip) + '</span></div>';
+    }
+    body.innerHTML = h;
+    body.scrollTop = 0;
+  }
+
+  /* 弹窗开着的这段时间，把按住的键全松开，免得关掉以后角色自己走 */
+  function allKeysUp(){
+    try{
+      for(var k in keys) keys[k] = false;
+      for(var k2 in pressed) pressed[k2] = false;
+    }catch(e){}
+  }
+
+  function show(){
+    if(isOpen) return;
+    isOpen = true;
+    openedAt = Date.now();
+    paint();
+    el.classList.add('on');
+    el.style.display = 'flex';
+    UI_LOCK = true;
+    allKeysUp();
+    window.__leziBulletinOpen = true;
+  }
+
+  function close(force){
+    if(!isOpen) return false;
+    if(!force && Date.now() - openedAt < 180) return false;
+    isOpen = false;
+    el.classList.remove('on');
+    el.style.display = 'none';
+    UI_LOCK = false;
+    writeMark(BULLETIN.id);
+    allKeysUp();
+    window.__leziBulletinOpen = false;
+    window.__leziBulletinClosed = true;
+    return true;
+  }
+
+  bOk.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+  bX.addEventListener('click',  function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+
+  /* 点旁边的空白关掉；点盒子本身不关 */
+  el.addEventListener('click', function(e){
+    e.stopPropagation();
+    if(e.target === el) close();
+  });
+
+  /* 弹窗里的触摸 / 滚轮别漏给下面那层手柄 */
+  var swallow = ['touchstart','touchmove','touchend','mousedown','mouseup','wheel'];
+  for(var si = 0; si < swallow.length; si++){
+    el.addEventListener(swallow[si], function(e){ e.stopPropagation(); }, { passive: true });
+  }
+
+  /* 弹窗开着时键盘一律吃掉：不然主菜单按个回车就直接开局了 */
+  function eatKey(e){
+    if(!isOpen) return;
+    e.stopPropagation();
+    if(e.stopImmediatePropagation) e.stopImmediatePropagation();
+    if(e.cancelable) e.preventDefault();
+  }
+  document.addEventListener('keydown',  eatKey, true);
+  document.addEventListener('keyup',    eatKey, true);
+  document.addEventListener('keypress', eatKey, true);
+
+  function bootGone(){
+    var b = document.getElementById('boot');
+    if(!b) return true;
+    if(b.classList.contains('hide')) return true;
+    if(b.style.display === 'none') return true;
+    try{ if(getComputedStyle(b).display === 'none') return true; }catch(e){}
+    return false;
+  }
+
+  var tries = 0;
+  function tick(){
+    if(isOpen) return;
+    if(typeof ONL !== 'undefined' && ONL && ONL.on) return;   /* 联机直接进图的，不插播公告 */
+    if(NO_BULLETIN) return;                   /* 网址带 ?nobulletin=1：截图 / 验收脚本不弹 */
+    if(FORCE){ show(); return; }
+    if(!lsOK) return;                        /* 隐私模式存不了东西：当作已读，直接玩 */
+    if(readMark() === BULLETIN.id) return;   /* 这一版已经看过了 */
+    if(bootGone()){ show(); return; }
+    if(++tries > 600) return;                /* 等太久没人点启动页，就不弹了 */
+    setTimeout(tick, 200);
+  }
+  setTimeout(tick, 220);
+
+  /* 给验收脚本留的开关（正常玩用不到） */
+  window.__leziBulletin = {
+    open:   function(){ openedAt = 0; show(); },
+    close:  function(){ return close(true); },
+    isOpen: function(){ return isOpen; },
+    mark:   function(){ return readMark(); },
+    reset:  function(){ writeMark(''); },
+    id:     function(){ return BULLETIN.id; }
+  };
+})();
 
 /* ============================================================
    手机横屏触控层 v1

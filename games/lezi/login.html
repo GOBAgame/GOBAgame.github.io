@@ -32,10 +32,9 @@ body{
   -webkit-mask-image:radial-gradient(circle at 50% 36%,#000 0%,transparent 76%);
   mask-image:radial-gradient(circle at 50% 36%,#000 0%,transparent 76%);}
 
-.wrap{position:relative;z-index:1;width:100%;max-width:440px}
+.wrap{position:relative;z-index:1;width:100%;max-width:430px}
 
-/* ---------- 标题 ---------- */
-.head{text-align:center;margin-bottom:26px}
+.head{text-align:center;margin-bottom:22px}
 .logo{
   font-size:clamp(30px,8.4vw,42px);font-weight:900;letter-spacing:5px;line-height:1;
   color:var(--gold);
@@ -46,10 +45,9 @@ body{
   text-shadow:0 2px 0 rgba(0,0,0,.7);
 }
 
-/* ---------- 面板 ---------- */
 .panel{
   position:relative;background:rgba(30,30,42,.94);
-  padding:26px 22px 22px;
+  padding:24px 22px 20px;
   box-shadow:
     inset 0 3px 0 rgba(255,255,255,.09),
     inset 0 -4px 0 rgba(0,0,0,.5),
@@ -61,30 +59,74 @@ body{
 .panel::before{left:-7px;top:-7px;border-left:3px solid var(--cyan);border-top:3px solid var(--cyan)}
 .panel::after{right:-7px;bottom:-7px;border-right:3px solid var(--cyan);border-bottom:3px solid var(--cyan)}
 
-.row-label{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
-.row-label b{font-size:14px;letter-spacing:2px;color:var(--dim);font-weight:700}
+/* 注册 / 登录 切换（默认停在「登录」） */
+.seg{display:flex;margin-bottom:16px;box-shadow:0 0 0 3px var(--ink)}
+.seg button{
+  flex:1;height:42px;border:0;cursor:pointer;background:var(--lo);color:var(--dim);
+  font:800 15px/1 var(--font);letter-spacing:5px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.06),inset 0 -3px 0 rgba(0,0,0,.45);
+  transition:background .1s,color .1s;
+}
+.seg button.on{background:var(--gold);color:#241a00;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.5),inset 0 -4px 0 rgba(0,0,0,.22)}
+.seg button.sg-r.on{background:var(--cyan);color:#00212e}
+
+/* 查重结果的小字（在昵称输入框下面） */
+.nick-tip{min-height:16px;margin:-6px 2px 9px;font-size:12px;line-height:1.35;letter-spacing:.4px;color:var(--dim)}
+.nick-tip.ok{color:var(--green)}
+.nick-tip.bad{color:#ff8a92}
+
+/* 起名建议 */
+.sug{display:none;flex-wrap:wrap;gap:8px;margin:-3px 0 12px}
+.sug.on{display:flex}
+.sug button{
+  padding:7px 11px;border:0;cursor:pointer;background:var(--lo);color:var(--cyan);
+  font:700 12.5px/1 var(--mono);letter-spacing:.5px;
+  box-shadow:0 0 0 2px var(--ink),inset 0 2px 0 rgba(255,255,255,.07);
+}
+.sug button:active{transform:translateY(1px)}
+
+.row-label{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:9px}
+.row-label b{font-size:13.5px;letter-spacing:2px;color:var(--dim);font-weight:700}
 .row-label span{font:700 11px/1 var(--mono);color:var(--hi);letter-spacing:1px}
 
-.field{position:relative;margin-bottom:6px}
-#phone{
-  width:100%;padding:16px 14px;background:var(--lo);color:var(--text);
+.field{margin-bottom:16px}
+
+/* 昵称 */
+.inp{
+  width:100%;padding:15px 14px;background:var(--lo);color:var(--text);
   border:0;outline:none;text-align:center;
-  font:800 26px/1.1 var(--mono);letter-spacing:5px;
   box-shadow:inset 0 4px 0 rgba(0,0,0,.5),inset 0 -2px 0 rgba(255,255,255,.05),0 0 0 3px var(--ink);
   transition:box-shadow .14s;
 }
-#phone::placeholder{color:#4a4a5e;letter-spacing:2px;font-size:20px}
-#phone:focus{box-shadow:inset 0 4px 0 rgba(0,0,0,.5),0 0 0 3px var(--ink),0 0 0 5px rgba(79,216,255,.55)}
-#phone.bad{box-shadow:inset 0 4px 0 rgba(0,0,0,.5),0 0 0 3px var(--ink),0 0 0 5px rgba(232,52,46,.7)}
+#nick{font:800 22px/1.2 var(--font);letter-spacing:3px}
+#nick::placeholder{color:#4a4a5e;letter-spacing:1px;font-size:16px}
 
-/* 输入合法性提示 */
+/* 3 位密码 */
+#pass{font:800 26px/1.15 var(--mono);letter-spacing:14px;text-indent:14px}
+#pass::placeholder{color:#4a4a5e;letter-spacing:2px;text-indent:0;font-size:16px;
+  font-family:var(--font)}
+
+.inp:focus{box-shadow:inset 0 4px 0 rgba(0,0,0,.5),0 0 0 3px var(--ink),0 0 0 5px rgba(79,216,255,.55)}
+.inp.bad{box-shadow:inset 0 4px 0 rgba(0,0,0,.5),0 0 0 3px var(--ink),0 0 0 5px rgba(232,52,46,.7)}
+
 .err{
-  min-height:20px;margin:8px 2px 14px;font-size:12.5px;line-height:1.5;
+  min-height:19px;margin:-8px 2px 14px;font-size:12.5px;line-height:1.5;
   color:#ff8a92;letter-spacing:.5px;
 }
 .err.ok{color:var(--green)}
 
-/* ---------- 按钮 ---------- */
+/* 网址打开错了（例如从 github.io 那个单机站进来）：顶上直接说清楚该用哪个网址 */
+.netbar{
+  display:none;margin:0 0 12px;padding:10px 12px;
+  font-size:12.5px;line-height:1.8;letter-spacing:.5px;color:#ffe9a8;
+  background:linear-gradient(180deg,#3a1a12,#24100c);
+  box-shadow:inset 0 0 0 3px var(--ink),0 0 0 3px rgba(255,210,63,.34);
+}
+.netbar.on{display:block}
+.netbar b{color:var(--gold)}
+.netbar a{color:var(--cyan);text-decoration:none;word-break:break-all}
+
 .btn{
   display:flex;align-items:center;justify-content:center;gap:10px;
   width:100%;padding:0;height:58px;border:0;cursor:pointer;
@@ -110,23 +152,20 @@ body{
 .btn.ghost:active{transform:translateY(3px);
   box-shadow:inset 0 2px 0 rgba(255,255,255,.1),0 0 0 3px var(--ink),0 2px 0 -1px rgba(0,0,0,.55)}
 
-.tip{margin-top:14px;text-align:center;font-size:11.5px;line-height:1.7;color:#6f6f86;letter-spacing:.6px}
+.tip{margin-top:13px;text-align:center;font-size:11.5px;line-height:1.75;color:#6f6f86;letter-spacing:.6px}
 .tip b{color:var(--dim)}
 
-/* 已登录态 */
 .who{display:flex;align-items:center;gap:14px;margin-bottom:16px}
 .avatar{
   flex:0 0 62px;width:62px;height:62px;display:flex;align-items:center;justify-content:center;
-  background:var(--panel);font:900 26px/1 var(--font);color:var(--ink);
+  background:var(--panel);font:900 24px/1 var(--font);color:var(--ink);
   box-shadow:inset 0 3px 0 rgba(255,255,255,.3),inset 0 -4px 0 rgba(0,0,0,.35),0 0 0 3px var(--ink);
+  overflow:hidden;
 }
 .who .n{font-size:19px;font-weight:800;letter-spacing:1px}
-.who .p{font:600 12px/1 var(--mono);color:var(--dim);margin-top:7px;letter-spacing:1px}
-.split{display:flex;gap:10px;margin-top:12px}
-.split .btn{flex:1}
+.who .p{font:600 11.5px/1 var(--mono);color:var(--dim);margin-top:7px;letter-spacing:1px}
 
-/* ---------- 页脚 ---------- */
-.foot{margin-top:22px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+.foot{margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;
   font-size:12px;color:#5f5f76}
 .foot a{color:var(--cyan);text-decoration:none}
 .foot a:active{opacity:.7}
@@ -136,27 +175,74 @@ body{
 .dot.off{background:var(--pink);color:var(--pink)}
 
 .hide{display:none!important}
+
+/* ---------- 横屏手机（844x390 这种）：把整页压进一屏，按钮必须看得见 ---------- */
+@media (max-height:480px){
+  body{padding:8px 14px;align-items:flex-start}
+  .head{margin-bottom:8px}
+  .logo{font-size:24px;letter-spacing:3px}
+  .logo-en{margin-top:4px;font-size:8.5px;letter-spacing:3px}
+  .panel{padding:13px 15px 11px}
+  .row-label{margin-bottom:4px}
+  .row-label b{font-size:12px}
+  .seg{margin-bottom:9px}
+  .seg button{height:34px;font-size:13px;letter-spacing:4px}
+  .nick-tip{min-height:14px;margin:-4px 2px 6px;font-size:11px}
+  .sug{margin:-2px 0 8px;gap:6px}
+  .sug button{padding:5px 9px;font-size:11.5px}
+  .field{margin-bottom:8px}
+  .inp{padding:9px 12px}
+  #nick{font-size:17px;letter-spacing:2px}
+  #pass{font-size:19px;letter-spacing:11px;text-indent:11px}
+  .err{min-height:15px;margin:-3px 2px 7px;font-size:11px}
+  .btn{height:44px;font-size:16px;letter-spacing:4px}
+  .btn.ghost{height:36px;font-size:12.5px}
+  .tip{margin-top:7px;font-size:10px;line-height:1.5}
+  .foot{margin-top:8px;font-size:10.5px}
+  .who{margin-bottom:10px;gap:10px}
+  .avatar{flex:0 0 46px;width:46px;height:46px;font-size:19px}
+  .who .n{font-size:16px}
+}
+
 </style>
 </head>
 <body>
 <div class="bg"></div>
 
 <main class="wrap">
+  <!-- 网址不对时的提醒条：默认藏着，脚本判断需要才显示 -->
+  <div class="netbar" id="netbar"></div>
+
   <div class="head">
     <div class="logo">乐子大乱斗</div>
     <div class="logo-en">L E Z I &nbsp; R U M B L E &nbsp;·&nbsp; L O G I N</div>
   </div>
 
-  <!-- 未登录：填手机号 -->
+  <!-- 未登录：昵称 + 3 位密码 -->
   <section class="panel" id="formView">
-    <div class="row-label"><b>手机号</b><span>仅 11 位数字</span></div>
-    <div class="field">
-      <input id="phone" type="tel" inputmode="numeric" autocomplete="tel"
-             maxlength="11" placeholder="请输入手机号" aria-label="手机号">
+    <div class="seg" id="seg">
+      <button type="button" data-m="login" class="on">登 录</button>
+      <button type="button" data-m="reg" class="sg-r">注 册</button>
     </div>
+
+    <div class="row-label"><b>昵称</b><span>1~12 字</span></div>
+    <div class="field">
+      <input id="nick" class="inp" type="text" autocomplete="username"
+             maxlength="12" placeholder="起个名字" aria-label="昵称">
+    </div>
+    <div class="nick-tip" id="nickTip"></div>
+    <div class="sug" id="sug"></div>
+
+    <div class="row-label"><b>密码</b><span>3 位数字</span></div>
+    <div class="field">
+      <input id="pass" class="inp" type="password" inputmode="numeric" autocomplete="current-password"
+             maxlength="3" placeholder="三位数" aria-label="3 位数字密码">
+    </div>
+
     <div class="err" id="err"></div>
     <button class="btn" id="go">进 入 游 戏</button>
-    <p class="tip">免验证码 · <b>手机号就是账号</b><br>第一次输入自动注册，之后输入同一个号就是登录</p>
+    <p class="tip" id="tipLine">早就玩过的，用<b>昵称+密码</b>直接登录<br>
+      第一次玩，点上面的<b>注册</b>建个新号</p>
   </section>
 
   <!-- 已登录：直接进 -->
@@ -164,12 +250,12 @@ body{
     <div class="who">
       <div class="avatar" id="whoAv">玩</div>
       <div>
-        <div class="n" id="whoNick">玩家0000</div>
-        <div class="p" id="whoPhone">138****0000</div>
+        <div class="n" id="whoNick">玩家</div>
+        <div class="p" id="whoSub">已登录</div>
       </div>
     </div>
     <button class="btn" id="resume">进 入 联 机 大 厅</button>
-    <button class="btn ghost" id="switchAcc" style="margin-top:10px">换 个 手 机 号</button>
+    <button class="btn ghost" id="switchAcc" style="margin-top:10px">换 个 账 号</button>
   </section>
 
   <div class="foot">
@@ -192,7 +278,9 @@ var NEXT    = (new URLSearchParams(location.search)).get('next') || 'online.html
 function resolveApi(){
   var q = new URLSearchParams(location.search).get('api');
   if (q){ var v = q.replace(/\/+$/,''); try{ localStorage.setItem(LS_API, v); }catch(e){} return v; }
-  try { var s = localStorage.getItem(LS_API); if (s) return s; } catch(e){}
+  /* 故意不再读浏览器里存的旧地址：
+     页面和联机服务就在同一台服务器上，用同源地址最稳。
+     以前存过 127.0.0.1:3000 之类的人，会莫名其妙一直连不上。 */
   if (location.protocol === 'file:') return 'http://127.0.0.1:3000';
   return '';
 }
@@ -204,122 +292,341 @@ function loadAuth(){ try{ return JSON.parse(localStorage.getItem(LS_AUTH) || 'nu
 function clearAuth(){ try{ localStorage.removeItem(LS_AUTH); }catch(e){} }
 
 var $ = function(id){ return document.getElementById(id); };
-var phoneEl = $('phone'), errEl = $('err'), goEl = $('go');
+var nickEl = $('nick'), passEl = $('pass'), errEl = $('err'), goEl = $('go');
 var formView = $('formView'), whoView = $('whoView');
 
-/* ---------------- 校验 ----------------
-   和服务端同一条规则：1 开头，第二位 3~9，共 11 位。 */
-var PHONE_RE = /^1[3-9]\d{9}$/;
+/* ---------------- 网址自检 ----------------
+   联机服务就在 175.178.163.62 这一台机器上。
+   玩家要是从别的地方打开这个页面（比如 github.io 那个只能单机玩的站，
+   或者直接把 html 文件拖进浏览器），登录请求压根发不到我们的服务器，
+   只会转半天圈然后说「连不上」。所以先认一次网址，该说清楚的直接说清楚。 */
+var SERVER_SITE = 'http://175.178.163.62/games/lezi/login.html';
+
+function openedWrong(){
+  if (/github\.io$/i.test(location.hostname)) return true;   /* 外面的单机站，没有服务器 */
+  if (location.protocol === 'file:') return true;            /* 双击文件打开的 */
+  return false;
+}
+
+function netHint(){
+  if (openedWrong()) return '这个网址连不上联机服务，请改用 ' + SERVER_SITE;
+  return '连不上服务器，刷新一下再试；还不行就等一会儿再来';
+}
+
+(function showNetbar(){
+  if (!openedWrong()) return;
+  var bar = $('netbar');
+  if (!bar) return;
+  bar.innerHTML = '<b>网址不对，联机会连不上。</b><br>' +
+    '你现在开的是单机版地址，那里没有联机服务器。想和同学一起玩，请打开这个网址：<br>' +
+    '<a href="' + SERVER_SITE + '">' + SERVER_SITE + '</a>';
+  bar.classList.add('on');
+})();
+
+/* ---------------- 规则（和服务端一模一样） ---------------- */
+var NICK_RE = /^[\u4e00-\u9fa5A-Za-z0-9_\-]{1,12}$/;
+var PASS_RE = /^\d{3}$/;
+
+/* 现在分两个动作：登录（老号）/ 注册（新号）。默认停在「登录」。 */
+var MODE = 'login';
+var GO_TEXT = { login: '登 录 并 进 入', reg: '注 册 并 进 入' };
+
+var segEl = $('seg'), nickTip = $('nickTip'), sugEl = $('sug'), tipLine = $('tipLine');
 
 function say(msg, ok){
   errEl.textContent = msg || '';
   errEl.className = 'err' + (ok ? ' ok' : '');
-  phoneEl.classList.toggle('bad', !!msg && !ok);
+  nickEl.classList.remove('bad');
+  passEl.classList.remove('bad');
 }
 
-/* 边输边提示：不合法不报警，只有接近 11 位或失焦才说话 */
-phoneEl.addEventListener('input', function(){
-  var v = phoneEl.value.replace(/\D/g,'').slice(0,11);
-  if (v !== phoneEl.value) phoneEl.value = v;
+/* ---------------- 昵称清洗（全角、0 宽字符这些） ----------------
+   和服务端同一套规则：不可见字符直接删、全角转半角、首尾空格去掉、
+   中间有空格要报错（不偷偷吃掉）。 */
+function sanitizeNick(s){
+  s = String(s == null ? '' : s)
+    .replace(/[\u0000-\u001F\u007F\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g, '');
+  var out = '';
+  for (var i = 0; i < s.length; i++){
+    var c = s.charCodeAt(i);
+    if (c === 0x3000) out += ' ';
+    else if (c >= 0xFF01 && c <= 0xFF5E) out += String.fromCharCode(c - 0xFEE0);
+    else out += s[i];
+  }
+  return out;
+}
+
+/* 昵称能不能用（本地先粗筛，最终以服务器为准） */
+function nickProblem(v){
+  if (!v) return '先起个名字';
+  if (/\s/.test(v.trim())) return '昵称里不能有空格';
+  if (Array.from(v).length > 12) return '昵称最多 12 个字';
+  if (!NICK_RE.test(v)) return '昵称只能用中文、字母、数字、_ 和 -';
+  return '';
+}
+
+function setTip(msg, cls){
+  nickTip.textContent = msg || '';
+  nickTip.className = 'nick-tip' + (cls ? ' ' + cls : '');
+}
+
+function clearSug(){
+  sugEl.innerHTML = '';
+  sugEl.classList.remove('on');
+}
+
+/* 有人占了？给三个能用的名字，点一下就填进去 */
+function offerSuggestions(base){
+  var stem = Array.from(base).slice(0, 10).join('');
+  var picks = [stem + '2', stem + '_1', stem + (10 + Math.floor(Math.random() * 90))];
+  var seen = {}, list = [];
+  for (var i = 0; i < picks.length; i++){
+    var n = picks[i];
+    if (seen[n] || n === base || nickProblem(n)) continue;   /* 太长 / 不合法就跳过 */
+    seen[n] = 1; list.push(n);
+  }
+  if (!list.length) { clearSug(); return; }
+  sugEl.innerHTML = '<span style="width:100%;font-size:11.5px;color:var(--dim);letter-spacing:.5px">换这几个试试：</span>';
+  list.forEach(function(n){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = n;
+    b.addEventListener('click', function(){
+      nickEl.value = n;
+      clearSug();
+      doCheck();
+      passEl.focus();
+    });
+    sugEl.appendChild(b);
+  });
+  sugEl.classList.add('on');
+}
+
+/* ---------------- 查重（昵称框失焦时问一次服务器） ---------------- */
+var checkSeq = 0;
+function doCheck(){
+  var v = sanitizeNick(nickEl.value).trim();
+  if (MODE === 'login') { setTip(''); clearSug(); return; }
+  if (!v) { setTip(''); clearSug(); return; }
+  var bad = nickProblem(v);
+  if (bad) { setTip(bad, 'bad'); clearSug(); return; }
+
+  var seq = ++checkSeq;
+  setTip('正在看这个名字有没有人用…', '');
+  fetch(api('/api/nick/check?nick=' + encodeURIComponent(v)))
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if (seq !== checkSeq) return;                  /* 打字太快，只要最后一次的结果 */
+      if (!j || j.ok !== true) { setTip('', ''); return; }
+      if (j.valid === false) { setTip(j.msg || '这个名字不能用', 'bad'); clearSug(); return; }
+      if (j.reserved) { setTip('这个昵称不能用，换一个吧', 'bad'); clearSug(); return; }
+      if (j.exist) {
+        setTip('这个昵称已经有人用了', 'bad');
+        offerSuggestions(v);
+      } else {
+        setTip('可以用', 'ok');
+        clearSug();
+      }
+    })
+    .catch(function(){
+      if (seq !== checkSeq) return;
+      setTip('', '');                                /* 查不到就先不拦，提交时服务器还会再判一次 */
+    });
+}
+
+/* 昵称输入：先清洗，再粗筛；不一直喊 */
+nickEl.addEventListener('input', function(){
+  var clean = sanitizeNick(nickEl.value);
+  if (clean !== nickEl.value) {
+    var pos = nickEl.selectionStart;
+    nickEl.value = clean;
+    try { nickEl.setSelectionRange(pos, pos); } catch (e) { }
+  }
+  clearSug();
+  var v = clean.trim();
+  if (!v) { say(''); setTip(''); return; }
+  if (/\s/.test(v)) { say(''); setTip('昵称里不能有空格', 'bad'); return; }
+  if (Array.from(v).length > 12) { say(''); setTip('昵称最多 12 个字', 'bad'); return; }
+  if (!NICK_RE.test(v)) { say(''); setTip('昵称只能用中文、字母、数字、_ 和 -', 'bad'); return; }
+  say('');
+  setTip(MODE === 'reg' ? '打算用这个名字的话，等它变成绿色' : '');
+});
+nickEl.addEventListener('blur', function(){ doCheck(); });
+
+/* 密码：只收数字，满 3 位就算合法 */
+passEl.addEventListener('input', function(){
+  var v = passEl.value.replace(/\D/g, '').slice(0, 3);
+  if (v !== passEl.value) passEl.value = v;
   if (!v) { say(''); return; }
-  if (PHONE_RE.test(v)) { say('手机号格式正确', true); return; }
-  if (v.length >= 11) { say('手机号不对：1 开头、第二位 3~9、共 11 位'); return; }
-  if (v.length > 3 && !/^1[3-9]/.test(v)) { say('手机号必须是 1 开头，第二位 3~9'); return; }
+  if (v.length === 3) { say('昵称和密码都填好了，点下面进入', true); return; }
   say('');
 });
-phoneEl.addEventListener('blur', function(){
-  var v = phoneEl.value;
-  if (v && !PHONE_RE.test(v)) say('手机号不对：1 开头、第二位 3~9、共 11 位');
-});
-phoneEl.addEventListener('keydown', function(e){
+passEl.addEventListener('keydown', function(e){
   if (e.key === 'Enter') { e.preventDefault(); submit(); }
 });
+nickEl.addEventListener('keydown', function(e){
+  if (e.key === 'Enter') { e.preventDefault(); passEl.focus(); }
+});
 
-/* ---------------- 登录 ---------------- */
+/* ---------------- 切换 登录 / 注册 ---------------- */
+function setMode(m){
+  MODE = (m === 'reg') ? 'reg' : 'login';
+  var btns = segEl.querySelectorAll('button');
+  for (var i = 0; i < btns.length; i++){
+    btns[i].classList.toggle('on', btns[i].getAttribute('data-m') === MODE);
+  }
+  goEl.textContent = GO_TEXT[MODE];
+  tipLine.innerHTML = MODE === 'reg'
+    ? '想好名字再点<b>注册</b>，一个名字只能注册一次<br>密码就 3 位数字，记牢了'
+    : '早就玩过的，用<b>昵称+密码</b>直接登录<br>新来的，先点上面的<b>注册</b>';
+  say('');
+  clearSug();
+  setTip('');
+  if (MODE === 'reg') doCheck();
+}
+segEl.addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button') : null;
+  if (!b) return;
+  var m = b.getAttribute('data-m');
+  if (m && m !== MODE) setMode(m);
+});
+setMode('login');
+
+/* ---------------- 登录 / 注册 ---------------- */
 var busy = false;
+
+/* 服务器返回的 code → 给玩家看的话 */
+function sayByCode(j){
+  var code = (j && j.code) || '';
+  var msg = (j && j.msg) || '';
+  if (code === 'NICK_TAKEN') {
+    say('这个昵称已经有人用了' + (/（/.test(msg) ? msg.replace(/^[^（]*/, '') : '') + '，换一个吧');
+    offsetTip(j);
+    return;
+  }
+  if (code === 'NO_USER') { say('这个昵称还没注册，先去注册吧'); setTip('还没人注册这个名字', 'bad'); return; }
+  if (code === 'WRONG_PASS' || code === 'LOCKED') { say(msg || '密码不对'); return; }
+  if (code === 'NICK_RESERVED') { say('这个昵称不能用，换一个吧'); return; }
+  say(msg || '出了点问题，稍后再试');
+}
+
+/* 撞名时把建议名也摆出来（提交后才发现的撞名） */
+function offsetTip(j){
+  var v = sanitizeNick(nickEl.value).trim();
+  if (v) offerSuggestions(v);
+}
+
 function submit(){
   if (busy) return;
-  var v = phoneEl.value.trim();
-  if (!PHONE_RE.test(v)) { say('手机号不对：1 开头、第二位 3~9、共 11 位'); phoneEl.focus(); return; }
+  var nick = sanitizeNick(nickEl.value).trim();
+  var pw = passEl.value.trim();
+
+  if (!NICK_RE.test(nick)) {
+    say(nickProblem(nick) || '昵称 1~12 个字，只能用中文、字母、数字、_ 和 -');
+    setTip(nickProblem(nick), 'bad');
+    nickEl.classList.add('bad'); nickEl.focus(); return;
+  }
+  if (!PASS_RE.test(pw)) {
+    say('密码必须是 3 位数字');
+    passEl.classList.add('bad'); passEl.focus(); return;
+  }
 
   busy = true;
   goEl.disabled = true;
-  goEl.textContent = '登 录 中 …';
+  goEl.textContent = '连 接 中 …';
   say('');
+  clearSug();
 
-  fetch(api('/api/login'), {
+  var url = MODE === 'reg' ? '/api/register' : '/api/login';
+  fetch(api(url), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ phone: v })
+    body: JSON.stringify({ nick: nick, pass: pw })
   }).then(function(r){ return r.json().then(function(j){ return { st: r.status, j: j }; }); })
     .then(function(o){
       if (!o.j || o.j.ok !== true) {
-        say((o.j && o.j.msg) || '登录失败，稍后再试');
+        sayByCode(o.j);
         reset();
         return;
       }
       saveAuth({ token: o.j.token, user: o.j.user, at: Date.now() });
       goEl.textContent = o.j.isNew ? '注 册 成 功 …' : '登 录 成 功 …';
-      setTimeout(function(){ location.replace(NEXT); }, 260);
+      setTimeout(function(){ location.replace(NEXT); }, 240);
     })
     .catch(function(){
-      say('连不上服务器 —— 本地测试请先启动 node server/online.js');
+      say(netHint());
       reset();
     });
 
-  function reset(){ busy = false; goEl.disabled = false; goEl.textContent = '进 入 游 戏'; }
+  function reset(){ busy = false; goEl.disabled = false; goEl.textContent = GO_TEXT[MODE]; }
 }
 goEl.addEventListener('click', submit);
 
 /* ---------------- 已有登录态 ---------------- */
 function showWho(auth){
   var u = auth.user || {};
-  $('whoNick').textContent  = u.nick || '玩家';
-  $('whoPhone').textContent = u.phone || '';
-  $('whoAv').textContent    = (u.nick || '玩').slice(-4, -3) || '玩';
+  $('whoNick').textContent = u.nick || '玩家';
+  $('whoSub').textContent  = u.createdAt ? ('ID ' + (u.id || '').slice(-6)) : '已登录';
+  $('whoAv').textContent   = Array.from(u.nick || '玩')[0] || '玩';
   formView.classList.add('hide');
   whoView.classList.remove('hide');
 }
-
 function showForm(){ whoView.classList.add('hide'); formView.classList.remove('hide'); }
 
 $('resume').addEventListener('click', function(){ location.href = NEXT; });
 $('switchAcc').addEventListener('click', function(){
-  clearAuth();
-  showForm();
-  phoneEl.value = '';
-  say('');
-  phoneEl.focus();
+  clearAuth(); showForm();
+  nickEl.value = ''; passEl.value = '';
+  say(''); nickEl.focus();
 });
 
 var auth = loadAuth();
 if (auth && auth.token) {
-  showWho(auth);          /* 先按缓存显示，随后用 /api/me 复核 */
+  showWho(auth);          /* 先按缓存显示，随后拿 /api/me 复核 */
   fetch(api('/api/me'), { headers: { Authorization: 'Bearer ' + auth.token } })
     .then(function(r){ return r.json(); })
     .then(function(j){
       if (j && j.ok) { auth.user = j.user; saveAuth(auth); showWho(auth); }
       else { clearAuth(); showForm(); }
     })
-    .catch(function(){ /* 服务器没起来就先留着本地态，用户可以点进去再试 */ });
+    .catch(function(){ /* 服务器没起来就先留着本地态 */ });
 }
 
-/* ---------------- 服务器状态 ---------------- */
-fetch(api('/api/health')).then(function(r){ return r.json(); }).then(function(j){
+/* ---------------- 服务器状态 ----------------
+   刚点开页面那一下，网络可能还没热起来，一次失败就报红太冤。
+   失败就隔 1.5 秒再试，最多 3 次；真不行才报红，并且点状态能重试。 */
+var srvTries = 0;
+function checkSrv(){
   var d = document.querySelector('#srv .dot'), t = $('srvTxt');
-  if (j && j.ok) {
-    d.className = 'dot on';
-    t.textContent = '服务器在线 · 已注册 ' + j.users + ' 位玩家';
-  } else { d.className = 'dot off'; t.textContent = '服务器异常'; }
-}).catch(function(){
-  document.querySelector('#srv .dot').className = 'dot off';
-  $('srvTxt').textContent = '连不上服务器';
+  srvTries++;
+  fetch(api('/api/health') + (api('/api/health').indexOf('?') < 0 ? '?_=' + Date.now() : ''))
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if (j && j.ok) {
+        d.className = 'dot on';
+        t.textContent = '服务器在线 · 已有 ' + j.accounts + ' 个账号';
+        srvTries = 0;
+      } else { d.className = 'dot off'; t.textContent = '服务器有点问题，稍后再试'; }
+    })
+    .catch(function(){
+      if (srvTries < 3) { setTimeout(checkSrv, 1500); return; }
+      d.className = 'dot off';
+      t.textContent = openedWrong() ? '网址不对 · 点这里' : '连不上服务器 · 点这里重试';
+    });
+}
+checkSrv();
+
+$('srv').style.cursor = 'pointer';
+$('srv').addEventListener('click', function(){
+  if (openedWrong()) { location.href = SERVER_SITE; return; }
+  $('srvTxt').textContent = '正在连接…';
+  srvTries = 0;
+  checkSrv();
 });
 
-/* 手机键盘弹出时把面板顶上来，别被挡住 */
-phoneEl.addEventListener('focus', function(){
-  setTimeout(function(){ window.scrollTo(0, 0); }, 120);
-});
+/* 手机键盘弹出时别被顶出屏幕 */
+nickEl.addEventListener('focus', function(){ setTimeout(function(){ window.scrollTo(0,0); }, 120); });
+passEl.addEventListener('focus', function(){ setTimeout(function(){ window.scrollTo(0,0); }, 120); });
 
 })();
 </script>

@@ -69,6 +69,11 @@ body{
 .dot.on{background:var(--green);box-shadow:0 0 9px var(--green)}
 .dot.wait{background:var(--gold);box-shadow:0 0 9px var(--gold);animation:blink 1s steps(2) infinite}
 .dot.off{background:var(--pink);box-shadow:0 0 9px var(--pink)}
+/* 乐乐币图标：换成真图 coin.png，不再是纯色小圆点 */
+.coin{width:16px;height:16px;border-radius:0;
+  background:url(coin.png?v=1) center/contain no-repeat;
+  filter:drop-shadow(0 0 5px rgba(255,210,63,.5))}
+#coins{color:var(--gold);font-weight:800}
 @keyframes blink{50%{opacity:.2}}
 
 .me{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;padding:0 4px}
@@ -245,6 +250,7 @@ h2{font-size:17px;letter-spacing:3px;margin-bottom:7px}
     <div><b>乐子大乱斗</b><i>O N L I N E &nbsp; L O B B Y</i></div>
   </div>
   <div class="right">
+    <span class="pill" id="coins" title="金币"><i class="coin"></i><span id="coinTxt">0</span></span>
     <span class="pill" id="conn"><i class="dot wait"></i><span id="connTxt">连接中</span></span>
     <div class="me"><span id="meNick">—</span><small id="meSub">—</small></div>
     <button class="mini" id="logout">退出</button>
@@ -470,6 +476,15 @@ function connect(){
 
     if (m.t === 'me') { S.me = m.user; S.auth.user = m.user; saveAuth(S.auth); renderMe(); return; }
 
+    /* 管理台在后台给他加了金币：当场更新数字 + 飘一句「到账」 */
+    if (m.t === 'reward') {
+      var bal = (typeof m.balance === 'number') ? m.balance : ((S.me && S.me.coins) || 0) + (m.amount || 0);
+      if (S.me) { S.me.coins = bal; S.auth.user = S.me; saveAuth(S.auth); }
+      renderMe();
+      toast('充值到账 +' + (m.amount || 0) + ' 金币' + (m.note ? '（' + m.note + '）' : ''), true);
+      return;
+    }
+
     if (m.t === 'room') { S.room = m.room; if (m.room) S.max = m.room.max; render(); return; }
 
     if (m.t === 'started') {
@@ -526,6 +541,8 @@ function renderMe(){
   var u = S.me || {};
   $('meNick').textContent = u.nick || '玩家';
   $('meSub').textContent = u.id ? ('ID ' + u.id.slice(-6)) : '内部账号';
+  var c = $('coinTxt');
+  if (c) c.textContent = String(u.coins || 0);
 }
 
 function render(){
@@ -685,8 +702,10 @@ $('maps').addEventListener('click', function(e){
   renderRoom();
 });
 
+/* 玩法：大厅暂时还没有玩法选择器（那是 T30 的事），先固定躲猫猫 */
+var MODE_DEFAULT = 'hunt';
 $('start').addEventListener('click', function(){
-  send({ t: 'start', map: S.map });
+  send({ t: 'start', map: S.map, mode: (S.room && S.room.mode) || MODE_DEFAULT });
 });
 
 $('copyCode').addEventListener('click', function(){
@@ -731,7 +750,10 @@ function enterMap(){
   var m = S.started;
   var code = (S.room && S.room.code) || (m && m.code) || '';
   var map = (S.room && S.room.map) || (m && m.map) || S.map;
+  var mode = (S.room && S.room.mode) || (m && m.mode) || MODE_DEFAULT;
+  /* token 故意不放进网址：网址会进浏览器历史、会被截图分享；游戏页自己从 localStorage 读同一份 */
   var q = '?online=1&code=' + encodeURIComponent(code) + '&map=' + encodeURIComponent(map) +
+          '&mode=' + encodeURIComponent(mode) +
           '&nick=' + encodeURIComponent((S.me && S.me.nick) || '');
   location.href = 'index.html' + q;
 }

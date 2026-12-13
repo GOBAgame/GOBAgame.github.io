@@ -36,7 +36,7 @@ body{
 
 .head{text-align:center;margin-bottom:22px}
 .logo{
-  font-size:clamp(30px,8.4vw,42px);font-weight:900;letter-spacing:5px;line-height:1;
+  font-size:clamp(30px,8.4vw,42px);font-weight:900;letter-spacing:5px;line-height:1.14;
   color:var(--gold);
   text-shadow:0 3px 0 #7a5c00,0 6px 0 rgba(0,0,0,.55),0 0 30px rgba(255,210,63,.34);
 }
@@ -177,28 +177,35 @@ body{
 .hide{display:none!important}
 
 /* ---------- 横屏手机（844x390 这种）：把整页压进一屏，按钮必须看得见 ---------- */
+/* 窄屏（手机竖屏）：英文副标题别折行压到标题上 */
+@media (max-width:430px){
+  .logo{letter-spacing:4px}
+  .logo-en{font-size:9px;letter-spacing:2.5px;margin-top:6px}
+}
+
 @media (max-height:480px){
-  body{padding:8px 14px;align-items:flex-start}
-  .head{margin-bottom:8px}
-  .logo{font-size:24px;letter-spacing:3px}
-  .logo-en{margin-top:4px;font-size:8.5px;letter-spacing:3px}
-  .panel{padding:13px 15px 11px}
-  .row-label{margin-bottom:4px}
-  .row-label b{font-size:12px}
-  .seg{margin-bottom:9px}
-  .seg button{height:34px;font-size:13px;letter-spacing:4px}
-  .nick-tip{min-height:14px;margin:-4px 2px 6px;font-size:11px}
-  .sug{margin:-2px 0 8px;gap:6px}
-  .sug button{padding:5px 9px;font-size:11.5px}
-  .field{margin-bottom:8px}
-  .inp{padding:9px 12px}
-  #nick{font-size:17px;letter-spacing:2px}
-  #pass{font-size:19px;letter-spacing:11px;text-indent:11px}
-  .err{min-height:15px;margin:-3px 2px 7px;font-size:11px}
-  .btn{height:44px;font-size:16px;letter-spacing:4px}
-  .btn.ghost{height:36px;font-size:12.5px}
-  .tip{margin-top:7px;font-size:10px;line-height:1.5}
-  .foot{margin-top:8px;font-size:10.5px}
+  body{padding:5px 14px;align-items:flex-start}
+  .head{margin-bottom:5px}
+  .logo{font-size:21px;letter-spacing:3px}
+  .logo-en{margin-top:2px;font-size:8px;letter-spacing:3px}
+  .panel{padding:9px 15px 8px}
+  .row-label{margin-bottom:3px}
+  .row-label b{font-size:11.5px}
+  .row-label span{font-size:10px}
+  .seg{margin-bottom:7px}
+  .seg button{height:30px;font-size:12.5px;letter-spacing:4px}
+  .nick-tip{min-height:13px;margin:-2px 2px 4px;font-size:10.5px}
+  .sug{margin:-2px 0 6px;gap:6px}
+  .sug button{padding:4px 8px;font-size:11px}
+  .field{margin-bottom:6px}
+  .inp{padding:7px 12px}
+  #nick{font-size:16px;letter-spacing:2px}
+  #pass{font-size:18px;letter-spacing:11px;text-indent:11px}
+  .err{min-height:14px;margin:-3px 2px 6px;font-size:10.5px}
+  .btn{height:40px;min-height:44px;font-size:15px;letter-spacing:4px}
+  .btn.ghost{height:34px;font-size:12.5px}
+  .tip{margin-top:4px;font-size:9.5px;line-height:1.45}
+  .foot{margin-top:5px;font-size:10.5px}
   .who{margin-bottom:10px;gap:10px}
   .avatar{flex:0 0 46px;width:46px;height:46px;font-size:19px}
   .who .n{font-size:16px}

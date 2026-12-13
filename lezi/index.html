@@ -1,4 +1,10 @@
 <!DOCTYPE html>
+<!-- ============================================================
+     乐子大乱斗 · 唯一正确的主文件
+     版本：2026-12-13 12:40  ·  改动：T24 变身卡死修复 + 乐乐币真图
+     怎么认：这个文件现在是 60 万字节以上（约 606KB）；
+             同目录下的 index.html.bak_e / .bak_f 是旧备份，别开错。
+     ============================================================ -->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -295,6 +301,34 @@
     border:calc(var(--u) * .35) solid rgba(74,222,94,.62);
     font-size:calc(var(--u) * 1.85);letter-spacing:.05vh;pointer-events:none;}
   #onlineBadge b{color:#4ade5e;font-size:calc(var(--u) * 2.15);letter-spacing:.15vh;}
+
+  /* ---------- 进对局时「等对方」的提示条 ----------
+     层级 201：要压过启动页(200)，但不能压过竖屏遮罩(300)和公告(320) */
+  #onlWait{position:fixed;left:50%;top:16%;transform:translateX(-50%);
+    z-index:201;display:none;padding:calc(var(--u) * 1.2) calc(var(--u) * 3);
+    background:rgba(10,10,18,.9);color:#ffd23f;text-align:center;
+    border:calc(var(--u) * .35) solid rgba(255,210,63,.55);border-radius:calc(var(--u) * 1.4);
+    font-weight:800;font-size:calc(var(--u) * 2.3);letter-spacing:.08vh;pointer-events:none;}
+
+  /* ---------- 金币（登录状态下右上角一直挂着） ---------- */
+  #coinPill{position:fixed;z-index:201;right:calc(var(--u) * 2.2);top:calc(var(--u) * 2.2);
+    display:none;align-items:center;gap:calc(var(--u) * .9);
+    padding:calc(var(--u) * .8) calc(var(--u) * 1.7);
+    background:rgba(10,10,18,.78);color:#ffd23f;
+    border:calc(var(--u) * .35) solid rgba(255,210,63,.6);
+    font-weight:800;font-size:calc(var(--u) * 2.1);letter-spacing:.1vh;pointer-events:none;}
+  /* 乐乐币图标：换成真图 coin.png，不再是纯色小圆点 */
+  #coinPill i{width:calc(var(--u) * 3.2);height:calc(var(--u) * 3.2);
+    min-width:19px;min-height:19px;border-radius:0;
+    background:url(coin.png?v=1) center/contain no-repeat;
+    filter:drop-shadow(0 0 calc(var(--u) * .7) rgba(255,210,63,.5));}
+  /* 充值到账的飘字 */
+  #coinToast{position:fixed;z-index:202;left:50%;top:20%;transform:translateX(-50%);
+    display:none;padding:calc(var(--u) * 1.1) calc(var(--u) * 2.6);
+    background:rgba(10,10,18,.92);color:#ffd23f;
+    border:calc(var(--u) * .4) solid #ffd23f;font-weight:800;
+    font-size:calc(var(--u) * 2.5);letter-spacing:.1vh;white-space:nowrap;
+    box-shadow:0 calc(var(--u) * .6) 0 rgba(0,0,0,.55);pointer-events:none;}
 
 </style>
 </head>
@@ -3682,10 +3716,46 @@ function huntNearest(){
   return { prop:best, d:bd };
 }
 
+/* 把卡在实心物件里的人挪到旁边能站的地方（绕物件中心一圈圈往外试）。
+   为什么必须有它：物件（车/树/垃圾桶）是实心的，人一旦站进去，
+   huntCanStand 四个方向全是 false —— 变身之后、解除伪装之后都彻底动不了。 */
+function huntEscapeProp(pid){
+  if(huntCanStand(HUNT.px, HUNT.py, 6)) return;      /* 本来就没卡住，别乱挪人 */
+  var p = null;
+  for(var i=0;i<HUNT.props.length;i++) if(HUNT.props[i].id === pid){ p = HUNT.props[i]; break; }
+  var cx = p ? (p.c + p.w/2)*KT : HUNT.px;
+  var cy = p ? (p.r + p.h/2)*KT : HUNT.py;
+  var rings = [KT*1.2, KT*1.8, KT*2.4, KT*3, KT*4, KT*5];
+  var dirs = 16;
+  for(var k=0;k<rings.length;k++){
+    for(var a=0;a<dirs;a++){
+      var ang = a * (Math.PI*2/dirs);
+      var x = cx + Math.cos(ang)*rings[k];
+      var y = cy + Math.sin(ang)*rings[k];
+      if(x < 10 || y < 10 || x > GW*KT-10 || y > GH*KT-10) continue;
+      if(huntCanStand(x, y, 6)){
+        HUNT.px = x; HUNT.py = y; HUNT.vx = 0; HUNT.vy = 0;
+        return;
+      }
+    }
+  }
+  /* 实在找不到（不可能，除非整张图封死）：退回出生区逐格扫 */
+  HUNT.px = (RD + 9)*KT; HUNT.py = (RD + 9)*KT;
+  var g = 0;
+  while(!huntCanStand(HUNT.px, HUNT.py, 6) && g++ < 500){
+    HUNT.px += KT;
+    if(HUNT.px > GW*KT - 40){ HUNT.px = 60; HUNT.py += KT; }
+  }
+}
+
 function huntToggleMorph(){
   if(HUNT.over) return;
   if(HUNT.morph){
+    var wasId = HUNT.morphedId;
     HUNT.morph = ''; HUNT.morphT = 0.4; HUNT.morphedId = -1;
+    /* ★ 保险：老逻辑会把人塞进实心物件正中心，解除时如果不挪人，
+       四个方向都动不了（用户报的"变回人类就不能动"）。这里兜一道。 */
+    huntEscapeProp(wasId);
     HUNT.hint = '解除伪装'; HUNT.hintT = 1.0;
     try { SFX.jump(); } catch(e){ }
     return;
@@ -3695,8 +3765,8 @@ function huntToggleMorph(){
     HUNT.morph = nb.prop.kind;
     HUNT.morphedId = nb.prop.id;
     HUNT.morphT = 0.6;
-    HUNT.px = (nb.prop.c + nb.prop.w/2)*KT;
-    HUNT.py = (nb.prop.r + nb.prop.h/2)*KT;
+    /* ★ 绝对不许把人挪进物件正中心 —— 物件是实心的，人一进去就彻底动不了，
+       变回来也出不来。变身条件本来就是"离物件 42 像素以内"，原地站着就已贴着物件。 */
     HUNT.vx = 0; HUNT.vy = 0;
     HUNT.hint = '变成「' + nb.prop.name + '」—— 别乱动';
     HUNT.hintT = 1.6;
@@ -3773,6 +3843,9 @@ function huntUpdate(dt){
   if(consume('escape')){ huntExit(); return; }
 
   HUNT.t += dt;
+
+  /* 联机时：别人的位置每帧往目标点靠一点（纯视觉平滑，不参与任何判定） */
+  if(typeof ONL !== 'undefined' && ONL.on && ONL.started) onlSmoothRemote(dt);
 
   var M = KEYMAP.solo;
   var left = anyDown(M.left), right = anyDown(M.right);
@@ -4128,6 +4201,22 @@ function drawHunt(){
   } else {
     drawHuntActor(HUNT.px, HUNT.py, HUNT.key, HUNT.face, 17, blink,
                   CHARS[HUNT.key] ? CHARS[HUNT.key].c1 : '#5ee7df');
+  }
+
+  /* T02：把别的真人玩家画出来。位置来自服务端快照，本地只做平滑，不自己算。 */
+  if(typeof ONL !== 'undefined' && ONL.started && ONL.remote){
+  for(var _rid in ONL.remote){
+    var _r = ONL.remote[_rid];
+    if(!_r || !_r.a) continue;                       /* 已经死掉的不画 */
+    var _col = CHARS[_r.key] ? CHARS[_r.key].c1 : '#4fd8ff';
+    /* 他变成物件的时候画淡一点（真正"变成物件"的样子要等 T30 的伪装同步） */
+    var _al = _r.m ? 0.35 : 1;
+    drawHuntActor(_r.x, _r.y, _r.key, _r.f, 17, _al, _col);
+    if(_r.nick){
+      var _sp = hw2s(_r.x, _r.y);
+      pText(_r.nick, _sp.x, _sp.y - 30, 12, _r.m ? 'rgba(200,220,255,.55)' : _col, 'center');
+    }
+  }
   }
 
   drawHuntLight();
@@ -5114,7 +5203,16 @@ Promise.all(jobs).then(function(){
     on:   QS.get('online') === '1',
     code: (QS.get('code') || '').replace(/\D/g, '').slice(0, 4),
     map:  QS.get('map') || '',
-    nick: QS.get('nick') || ''
+    mode: QS.get('mode') || 'hunt',
+    nick: QS.get('nick') || '',
+    meId: '',          /* 我的玩家 id（收到 me 之后才有） */
+    total: 0,          /* 房间一共几个座位 */
+    match: null,       /* 服务端下发的这一局 */
+    started: false,    /* 真正开局了没有 —— 只许由 matchStart 打开 */
+    /* ---- T02 真对手 ---- */
+    remote: {},        /* 别人：id -> {x,y,f,m,hp,a,key,nick, dx,dy(平滑用)} */
+    snapT: 0,          /* 上次发自己位置的时间 */
+    lastSnapAt: 0      /* 上次收到服务端位置包的时间（用来判断对面是不是掉线了） */
   };
 
   var ONLLINK = document.createElement('a');
@@ -5127,10 +5225,213 @@ Promise.all(jobs).then(function(){
   if(ONL.on){
     ONLBADGE = document.createElement('div');
     ONLBADGE.id = 'onlineBadge';
-    ONLBADGE.innerHTML = '<b>' + (ONL.code ? '\u623f\u95f4 ' + ONL.code : '\u8054\u673a\u5bf9\u5c40') + '</b>' +
-                         '<span>' + (ONL.nick || '') + '</span>';
     document.body.appendChild(ONLBADGE);
   }
+  /* 左上角角标：联机 X/N 人（上行）· 我的ID（下行） */
+  function onlBadgePaint(){
+    if(!ONLBADGE) return;
+    var head;
+    if(ONL.match) head = '联机 ' + ONL.match.players.length + '/' + Math.max(ONL.total, ONL.match.players.length) + ' \u4eba';
+    else if(ONL.code) head = '\u623f\u95f4 ' + ONL.code + ' \u00b7 \u7b49\u5f85\u5f00\u5c40';
+    else head = '\u8054\u673a\u5bf9\u5c40';
+    var who = ONL.meId ? '\u6211\u7684ID ' + ONL.meId : (ONL.nick || '');
+    ONLBADGE.innerHTML = '<b>' + head + '</b><span>' + who + '</span>';
+  }
+
+  /* ============================================================
+     金币通道（登录着就一直挂着）
+     ------------------------------------------------------------
+     为什么要有它：管理台在后台给玩家加了金币，玩家这边得当场看见，
+     不然就成了「我发了，他收不到」。这里只干三件事：
+       · 右上角顶一个金币数
+       · 收到 reward 消息就加数 + 飘一行「充值到账 +N」
+       · 断线自己重连（被顶号了就不再抢）
+     完全不碰玩法逻辑。
+     ============================================================ */
+  /* ---------- 进对局时「等对方」的提示条 ---------- */
+  var ONLWAIT = document.createElement('div');
+  ONLWAIT.id = 'onlWait';
+  document.body.appendChild(ONLWAIT);
+  function onlSayWait(txt){
+    ONLWAIT.textContent = txt || '';
+    ONLWAIT.style.display = txt ? 'block' : 'none';
+  }
+  function onlHideWait(){ onlSayWait(''); }
+
+  /* ---------- 开局：只由服务端的 matchStart 打开（不写死在页面加载完） ---------- */
+  function onlBeginMatch(){
+    if(ONL.started) return;
+    ONL.started = true;
+    onlHideWait();
+    onlBadgePaint();
+    var mk = KMAPS[ONL.map] ? ONL.map : 'city';
+    huntStart(G.playerChar || 'souyi', mk);
+  }
+  /* 报到：连上 WS 就把「我进图了」告诉服务端，等人齐一起开。
+     带上自己选的角色，别人才知道按哪个小人画我。 */
+  function onlEnterMatch(){
+    if(!ONL.on || !ONL.code) return;
+    if(!ONLWS || ONLWS.readyState !== 1) return;
+    try { ONLWS.send(JSON.stringify({ t: 'enterMatch', code: ONL.code, mode: ONL.mode, key: G.playerChar || '' })); } catch(e){}
+  }
+
+  /* ---------- T02 位置同步：别人的位置 ---------- */
+  function onlApplySnap(list){
+    if(!ONL.started) return;
+    ONL.lastSnapAt = Date.now();
+    /* 开局名单里带着每个人的角色和昵称，第一次见到某人时按这个建卡片 */
+    var meta = {};
+    if(ONL.match && ONL.match.players){
+      for(var i=0;i<ONL.match.players.length;i++){
+        var p = ONL.match.players[i];
+        meta[String(p.id)] = p;
+      }
+    }
+    for(var i=0;i<list.length;i++){
+      var s = list[i];
+      if(!s || String(s.i) === String(ONL.meId)) continue;   /* 自己那条跳过 */
+      var id = String(s.i);
+      var r = ONL.remote[id];
+      var m0 = meta[id] || {};
+      if(!r){
+        /* 第一次见到：位置直接对齐，免得从 (0,0) 飞过来 */
+        ONL.remote[id] = {
+          x: s.x, y: s.y, tx: s.x, ty: s.y,
+          f: s.f || 0, m: s.m || '',
+          hp: (s.h == null ? 100 : s.h), a: s.a !== 0,
+          key: m0.char || 'souyi', nick: m0.nick || ''
+        };
+      } else {
+        r.tx = s.x; r.ty = s.y;          /* 目标点，渲染时慢慢追过去，别一帧一跳 */
+        r.f = s.f || 0;
+        r.m = s.m || '';
+        r.hp = (s.h == null ? 100 : s.h);
+        r.a = s.a !== 0;
+        if(m0.char) r.key = m0.char;
+        if(m0.nick) r.nick = m0.nick;
+      }
+    }
+    /* 服务端名单里已经没有的人（退房 / 断线超时）清掉 */
+    for(var rid in ONL.remote){
+      var ok = false;
+      for(var k=0;k<list.length;k++) if(list[k] && String(list[k].i) === rid){ ok = true; break; }
+      if(!ok) delete ONL.remote[rid];
+    }
+  }
+  /* 每帧把远端位置往目标点追一点，看起来才是「滑过去」而不是「跳过去」 */
+  function onlSmoothRemote(dt){
+    var k = 1 - Math.pow(0.00002, dt);
+    for(var id in ONL.remote){
+      var r = ONL.remote[id];
+      r.x += (r.tx - r.x) * k;
+      r.y += (r.ty - r.y) * k;
+    }
+  }
+  /* 每 100ms 把「我在哪」报给服务端（10Hz，够顺了，也不浪费流量） */
+  function onlPushMyPos(){
+    if(!ONL.on || !ONL.started) return;
+    if(!ONLWS || ONLWS.readyState !== 1) return;
+    if(G.scene !== 'hunt' || !HUNT.on || HUNT.over) return;
+    try {
+      ONLWS.send(JSON.stringify({
+        t: 'snapshot',
+        x: Math.round(HUNT.px), y: Math.round(HUNT.py),
+        f: HUNT.face, morph: HUNT.morph || ''
+      }));
+    } catch(e){}
+  }
+  setInterval(onlPushMyPos, 100);
+  /* 兜底：只有「根本没连上服务器」才自己开。连上了就必须等服务端开局，
+     免得两个人各开各的——那就是现在这个 bug 本身。 */
+  var onlFallbackT = null;
+  function onlArmFallback(){
+    if(onlFallbackT) return;
+    onlFallbackT = setTimeout(function(){
+      onlFallbackT = null;
+      if(ONL.started) return;
+      if(!ONLWS || ONLWS.readyState !== 1){
+        onlSayWait('\u8fde\u4e0d\u4e0a\u670d\u52a1\u5668 \u2014\u2014 \u5148\u81ea\u5df1\u5f00');
+        setTimeout(function(){ onlBeginMatch(); }, 1200);
+      } else {
+        onlArmFallback();          /* 连上了就继续等，服务端最多等 15 秒 */
+      }
+    }, 8000);
+  }
+
+  var COINPILL = document.createElement('div');
+  COINPILL.id = 'coinPill';
+  COINPILL.innerHTML = '<i></i><span id="coinNum">0</span>';
+  document.body.appendChild(COINPILL);
+
+  var COINTOAST = document.createElement('div');
+  COINTOAST.id = 'coinToast';
+  document.body.appendChild(COINTOAST);
+
+  var ONLWS = null, ONLCOINS = 0, ONLWS_TRIES = 0, ONLWS_DEAD = false;
+
+  function coinPaint(){
+    var n = document.getElementById('coinNum');
+    if(n) n.textContent = String(ONLCOINS);
+    COINPILL.style.display = 'flex';
+  }
+  function coinToastSay(txt){
+    COINTOAST.textContent = txt;
+    COINTOAST.style.display = 'block';
+    clearTimeout(COINTOAST._t);
+    COINTOAST._t = setTimeout(function(){ COINTOAST.style.display = 'none'; }, 2800);
+  }
+  function authToken(){
+    try { var a = JSON.parse(localStorage.getItem('lezi.auth') || 'null'); return a && a.token; }
+    catch(e){ return null; }
+  }
+  function onlConnect(){
+    if(ONLWS_DEAD) return;
+    var token = authToken();
+    /* 没登录、或者双击本地文件打开的，就没有联机服务可连，干脆不显示金币 */
+    if(!token || !location.host) return;
+    try { ONLWS = new WebSocket(((location.protocol === 'https:') ? 'wss://' : 'ws://') + location.host + '/ws?token=' + encodeURIComponent(token)); }
+    catch(e){ return; }
+    ONLWS.onopen = function(){ ONLWS_TRIES = 0; onlEnterMatch(); };
+    ONLWS.onmessage = function(ev){
+      var m; try { m = JSON.parse(ev.data); } catch(e){ return; }
+      if(m.t === 'me' && m.user){
+        ONLCOINS = m.user.coins || 0;
+        ONL.meId = m.user.id || '';
+        onlBadgePaint();
+        coinPaint();
+      } else if(m.t === 'matchWait'){
+        ONL.total = Number(m.total) || 0;
+        if(!ONL.started) onlSayWait('等待对手进入（' + (Number(m.n) || 0) + '/' + ONL.total + '）');
+        onlBadgePaint();
+      } else if(m.t === 'matchStart' && m.match){
+        ONL.match = m.match;
+        ONL.total = Math.max(ONL.total, m.match.players.length);
+        onlBeginMatch();
+      } else if(m.t === 'snap' && m.p){
+        /* T02：服务端每 50ms 发一次所有人的位置。别人的位置以这个为准，
+           我自己那条直接跳过 —— 我本地在跑，被服务端拉回去会一顿一顿的。 */
+        onlApplySnap(m.p);
+      } else if(m.t === 'matchFail'){
+        /* 房间没了 / 不在房里：别让人干等，说清楚再自己开 */
+        onlSayWait((m.msg || '进不去这一局'));
+        setTimeout(function(){ onlBeginMatch(); }, 2000);
+      } else if(m.t === 'reward'){
+        ONLCOINS = (typeof m.balance === 'number') ? m.balance : (ONLCOINS + (m.amount || 0));
+        coinPaint();
+        coinToastSay('\u5145\u503c\u5230\u8d26 +' + (m.amount || 0) + ' \u91d1\u5e01');
+      } else if(m.t === 'kicked'){
+        ONLWS_DEAD = true;                       /* 这个号在别处开了，别在这儿抢回来 */
+        try { ONLWS.close(); } catch(e){}
+      }
+    };
+    ONLWS.onclose = function(){
+      ONLWS = null;
+      if(ONLWS_DEAD) return;
+      ONLWS_TRIES++;
+      if(ONLWS_TRIES <= 8) setTimeout(onlConnect, 1500 + ONLWS_TRIES * 1200);
+    };
+  }
+  onlConnect();
 
   var onlLinkShown = null, onlBadgeShown = null;
   function syncOnlineEntry(){
@@ -5148,23 +5449,34 @@ Promise.all(jobs).then(function(){
     }
   }
 
-  /* 房间开局：等启动页点掉 + 贴图加载完，再按约定地图直接进屋 */
+  /* 进对局：启动页点掉 + 贴图齐了 → 向服务端报到 → 等服务端发 matchStart 才开局
+     （以前这里是直接 huntStart，所以两个人各开各的，等于不在同一局） */
   if(ONL.on){
-    var onlMap = KMAPS[ONL.map] ? ONL.map : 'city';
-    var onlEntered = false;
-    var onlTry = function(tries){
-      if(onlEntered) return;
+    /* 联机是从大厅点「开始游戏」进来的，玩家不该再点一次「点我开始」。
+       这里替他把启动页收掉（不请求全屏，免得被浏览器的免打扰策略拦下）。
+       不收的话：逻辑已经开局了，但屏幕还停在启动页，玩家什么都看不见。 */
+    var bootElOnl = document.getElementById('boot');
+    if(bootElOnl && !bootElOnl.classList.contains('hide')){
+      try { bootElOnl.classList.add('hide'); } catch(e){}
+      setTimeout(function(){ try { bootElOnl.style.display = 'none'; } catch(e){} }, 360);
+    }
+    onlBadgePaint();
+    onlSayWait('等待对手进入…');
+    var onlTries = 0;
+    var onlGo = function(){
+      if(ONL.started) return;
       var bootEl = document.getElementById('boot');
       var bootGone = !bootEl || bootEl.classList.contains('hide') || bootEl.style.display === 'none';
       /* 最多等 15 秒（贴图万一挂了，也不能一直干等） */
-      if((bootGone && KIMG.ok >= 5) || tries > 75){
-        onlEntered = true;
-        huntStart(G.playerChar || 'souyi', onlMap);
+      if(!((bootGone && KIMG.ok >= 5) || onlTries > 75)){
+        onlTries++;
+        setTimeout(onlGo, 200);
         return;
       }
-      setTimeout(function(){ onlTry(tries + 1); }, 200);
+      onlEnterMatch();
+      onlArmFallback();
     };
-    setTimeout(function(){ onlTry(0); }, 200);
+    setTimeout(onlGo, 200);
   }
 
 
@@ -5812,6 +6124,16 @@ Promise.all(jobs).then(function(){
       }
       return out;
     },
+    /* 第一个「实心可变身物件」的正中心 —— 给「反向自检」用：
+       把玩家故意塞进这个点，必须被判成不能站，才能证明卡死检查真的有效。 */
+    huntFirstSolidProp:function(){
+      for(var i=0;i<HUNT.props.length;i++){
+        var p = HUNT.props[i];
+        if(p.solid) return { id:p.id, kind:p.kind, name:p.name,
+          px:(p.c + p.w/2)*KT, py:(p.r + p.h/2)*KT };
+      }
+      return null;
+    },
     huntStart:function(k, m){ huntStart(k || 'souyi', m || null); return HUNT.mapKey; },
     huntPick:function(ck, idx){
       huntStartPick(ck || 'souyi');
@@ -5821,9 +6143,19 @@ Promise.all(jobs).then(function(){
     huntNear:function(){
       var nb = huntNearest();
       if(!nb.prop) return -1;
+      /* ★ 这里以前把人塞进物件正中心，等于每次测试都把玩家钉在实心格子里，
+         所以"变身之后动不了"的 bug 一直测不出来。改成「站到物件旁边」。 */
+      var before = Math.round(nb.d);
       HUNT.px = (nb.prop.c + nb.prop.w/2) * KT;
       HUNT.py = (nb.prop.r + nb.prop.h/2) * KT;
-      return Math.round(nb.d);
+      huntEscapeProp(nb.prop.id);
+      return before;
+    },
+    huntCanStandAt:function(x, y){ return huntCanStand(x, y, 6); },
+    huntWhere:function(){
+      return { px:Math.round(HUNT.px), py:Math.round(HUNT.py),
+               morph:HUNT.morph, morphedId:HUNT.morphedId,
+               canStand:huntCanStand(HUNT.px, HUNT.py, 6) };
     },
     huntNearestInfo:function(){
       var nb = huntNearest();

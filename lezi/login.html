@@ -277,7 +277,27 @@ body{
 
 var LS_AUTH = 'lezi.auth';
 var LS_API  = 'lezi.api';
-var NEXT    = (new URLSearchParams(location.search)).get('next') || 'online.html';
+/* ---------------- 登录完去哪 ----------------
+   规矩：从哪来就回哪去。
+   1) 网址上写了 ?next=xxx.html 就听它的（只许同目录的页面，不许被拿去跳外站）
+   2) 没写就看你是从哪个页面点过来的：
+        · 从游戏主界面（index.html）点进来的 → 回游戏主界面
+        · 从联机大厅（online.html）点进来的   → 回联机大厅
+   3) 什么都看不出来 → 进联机大厅（新用户第一次来，最可能是想联机） */
+function pickNext(){
+  var q = (new URLSearchParams(location.search)).get('next') || '';
+  if (q && /^[a-z0-9_-]+\.html(\?[\w=&%.-]*)?$/i.test(q)) return q;
+  try {
+    var ref = document.referrer || '';
+    if (ref && ref.indexOf(location.host) >= 0) {
+      if (/\/index\.html(\?|$)/.test(ref))   return 'index.html';
+      if (/\/online\.html(\?|$)/.test(ref))  return 'online.html';
+      if (/\/3d\.html(\?|$)/.test(ref))      return '3d.html';
+    }
+  } catch (e) { }
+  return 'online.html';
+}
+var NEXT = pickNext();
 
 /* ---------------- API 地址 ----------------
    默认同源：node 直服 或 Nginx 把 /api 反代到 127.0.0.1:3000，都能直接用。
@@ -295,7 +315,15 @@ var API = resolveApi();
 function api(p){ return API + p; }
 
 function saveAuth(o){ try{ localStorage.setItem(LS_AUTH, JSON.stringify(o)); }catch(e){} }
-function loadAuth(){ try{ return JSON.parse(localStorage.getItem(LS_AUTH) || 'null'); }catch(e){ return null; } }
+/* 记住登录 30 天：超过 30 天自己失效，不用等服务端踢 */
+var AUTH_KEEP_MS = 30 * 24 * 3600 * 1000;
+function loadAuth(){
+  var a = null;
+  try{ a = JSON.parse(localStorage.getItem(LS_AUTH) || 'null'); }catch(e){ return null; }
+  if (!a || !a.token) return null;
+  if (!a.at || (Date.now() - a.at) > AUTH_KEEP_MS) { clearAuth(); return null; }
+  return a;
+}
 function clearAuth(){ try{ localStorage.removeItem(LS_AUTH); }catch(e){} }
 
 var $ = function(id){ return document.getElementById(id); };
@@ -458,7 +486,14 @@ nickEl.addEventListener('input', function(){
   say('');
   setTip(MODE === 'reg' ? '打算用这个名字的话，等它变成绿色' : '');
 });
-nickEl.addEventListener('blur', function(){ doCheck(); });
+/* 失焦不立刻问服务器：等 400 毫秒。
+   为什么 —— 玩家点一下别的输入框就发一次请求，纯属浪费；打字飞快时还会连发。 */
+var blurTimer = 0;
+nickEl.addEventListener('blur', function(){
+  clearTimeout(blurTimer);
+  blurTimer = setTimeout(doCheck, 400);
+});
+nickEl.addEventListener('focus', function(){ clearTimeout(blurTimer); });
 
 /* 密码：只收数字，满 3 位就算合法 */
 passEl.addEventListener('input', function(){
@@ -523,6 +558,13 @@ function offsetTip(j){
   if (v) offerSuggestions(v);
 }
 
+/* 刚注册完别被人直接拉进某一局：先去大厅，挑模式、挑地图都得自己点 */
+function regDest(next){
+  if (/^index\.html\?/i.test(next) && /(online=1|code=\d)/i.test(next)) return 'online.html';
+  if (/^3d\.html/i.test(next)) return 'online.html';
+  return next;
+}
+
 function submit(){
   if (busy) return;
   var nick = sanitizeNick(nickEl.value).trim();
@@ -558,7 +600,7 @@ function submit(){
       }
       saveAuth({ token: o.j.token, user: o.j.user, at: Date.now() });
       goEl.textContent = o.j.isNew ? '注 册 成 功 …' : '登 录 成 功 …';
-      setTimeout(function(){ location.replace(NEXT); }, 240);
+      setTimeout(function(){ location.replace(o.j.isNew ? regDest(NEXT) : NEXT); }, 240);
     })
     .catch(function(){
       say(netHint());

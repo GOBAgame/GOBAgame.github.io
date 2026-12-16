@@ -74,6 +74,9 @@ body{
   background:url(coin.png?v=1) center/contain no-repeat;
   filter:drop-shadow(0 0 5px rgba(255,210,63,.5))}
 #coins{color:var(--gold);font-weight:800}
+/* 信誉分：正常灰白、低于 60 变红（那时候开不了自己的房） */
+#creditPill{font-weight:700}
+#creditPill.low{color:var(--pink);box-shadow:0 0 0 2px var(--pink)}
 @keyframes blink{50%{opacity:.2}}
 
 .me{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;padding:0 4px}
@@ -90,11 +93,13 @@ body{
 
 /* ---------------- 布局 ---------------- */
 main{position:relative;z-index:1;max-width:960px;margin:0 auto;padding:18px 16px 0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media (max-width:720px){ .grid{grid-template-columns:1fr} }
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+/* 为什么要写 minmax(0,1fr)：房间号那 4 个输入框自带一个很宽的默认宽度（约 20 个字符位），
+   `1fr` 会被它们撑到 1550px，网格就把左边「创建房间」挤成一条竖线。minmax(0,..) 让两栏平分。*/
+@media (max-width:720px){ .grid{grid-template-columns:minmax(0,1fr)} }
 
 .panel{
-  position:relative;background:rgba(30,30,42,.94);padding:22px 20px;
+  position:relative;min-width:0;background:rgba(30,30,42,.94);padding:22px 20px;
   box-shadow:
     inset 0 3px 0 rgba(255,255,255,.09),
     inset 0 -4px 0 rgba(0,0,0,.5),
@@ -159,7 +164,9 @@ h2{font-size:17px;letter-spacing:3px;margin-bottom:7px}
 .ci.filled{color:var(--gold)}
 
 /* ---------------- 房间内 ---------------- */
-#room{display:flex;flex-direction:column;gap:16px}
+/* 注意：这里不许再写 display:flex —— 显隐交给 .pane / .pane.on，
+   否则 #room 的 ID 优先级会压过 .pane 的 display:none，房间面板永远露在外面。 */
+#room{flex-direction:column;gap:16px}
 .roomhead{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .rcode .lab{display:block;font-size:11px;letter-spacing:3px;color:var(--dim);margin-bottom:8px}
 .digits{
@@ -239,6 +246,241 @@ h2{font-size:17px;letter-spacing:3px;margin-bottom:7px}
 .foot{max-width:960px;margin:22px auto 0;padding:0 18px;display:flex;justify-content:space-between;
   gap:12px;font-size:11.5px;color:#5f5f76}
 .foot a{color:var(--cyan);text-decoration:none}
+
+/* ============================================================
+   大厅 v3（阶段三）：顶栏账号 / 左侧竖排 / 主区 / 右侧队伍 / 底部聊天
+   —— 全部是新类名，不改上面任何一条老样式
+   ============================================================ */
+/* 顶栏：头像 + 昵称 + 等级，点一下弹账号菜单 */
+.acct{display:flex;align-items:center;gap:9px;border:0;cursor:pointer;background:transparent;
+  color:var(--text);padding:4px 6px;box-shadow:0 0 0 2px var(--ink);min-height:44px}
+.acct:hover{background:var(--lo)}
+.av2{width:34px;height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:center;
+  font:900 15px/1 var(--font);color:var(--ink);background:var(--cyan);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.25),0 0 0 2px var(--ink)}
+.acct .me{align-items:flex-start;padding:0}
+.acct .me small{display:block;margin-top:3px}
+.acct .me small b{font:inherit;color:var(--cyan)}
+#ping{color:var(--dim)}
+
+/* 账号菜单（点昵称弹出来的那三下） */
+.menu{position:fixed;z-index:60;right:14px;top:62px;min-width:176px;padding:6px;
+  background:#232333;box-shadow:0 0 0 3px var(--ink),0 10px 28px rgba(0,0,0,.6)}
+.menu button{display:block;width:100%;text-align:left;border:0;cursor:pointer;background:transparent;
+  color:var(--text);padding:0 12px;font:700 13px/1 var(--font);letter-spacing:1px;min-height:44px}
+.menu button:hover{background:var(--hi)}
+.menu button.bad{color:#ff9aa8}
+.menu i{display:block;font:600 10px/1 var(--mono);color:var(--dim);font-style:normal;
+  padding:8px 12px 4px;letter-spacing:1px}
+
+/* 三栏骨架 */
+.shell{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:14px 16px 0;
+  display:grid;grid-template-columns:104px minmax(0,1fr) 272px;gap:14px;align-items:start}
+.shell>.netbar{grid-column:1 / -1}
+/* 竖屏提示：只在手机竖屏出现，横屏/电脑上不占地方 */
+.ptip{display:none;grid-column:1 / -1;margin:0 0 2px;padding:9px 12px;font-size:12px;
+  line-height:1.6;letter-spacing:.4px;color:#ffe9a8;background:rgba(58,26,18,.7);
+  box-shadow:inset 0 0 0 2px rgba(255,210,63,.3)}
+@media (max-width:900px) and (orientation:portrait){ .ptip{display:block} }
+.stage{min-width:0;display:flex;flex-direction:column;gap:14px}
+.pane{display:none;flex-direction:column;gap:14px;min-width:0}
+.pane.on{display:flex}
+
+/* 左侧竖排五个入口 */
+.rail{display:flex;flex-direction:column;gap:8px;position:sticky;top:12px}
+.rail button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  border:0;cursor:pointer;background:var(--lo);color:var(--dim);
+  height:64px;min-height:48px;font:800 11.5px/1 var(--font);letter-spacing:1px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.07),0 0 0 2px var(--ink);transition:.12s;
+}
+.rail button b{font:900 17px/1 var(--font)}
+.rail button:active{transform:translateY(2px)}
+.rail button.on{background:var(--gold);color:#241a00;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5),inset 0 -4px 0 rgba(0,0,0,.22),0 0 0 2px var(--ink)}
+.rail button.on b{color:#241a00}
+
+/* 玩法卡 */
+.modes{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}
+.mcard{text-align:left;border:0;cursor:pointer;background:var(--lo);color:var(--text);
+  padding:12px;min-height:76px;box-shadow:inset 0 2px 0 rgba(255,255,255,.06),0 0 0 2px var(--ink);transition:.12s}
+.mcard b{display:block;font-size:14px;letter-spacing:1px;margin-bottom:6px}
+.mcard i{display:block;font-style:normal;font-size:11.5px;line-height:1.5;color:var(--dim)}
+.mcard:active{transform:translateY(2px)}
+.mcard.on{background:rgba(79,216,255,.13);box-shadow:inset 0 0 0 2px var(--cyan),0 0 0 2px var(--ink)}
+.mcard.on b{color:var(--cyan)}
+.mcard.fps i{color:#ffb46b}
+
+/* 两列按钮 */
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.row2 .btn{width:100%}
+.mini-h{font:800 11.5px/1 var(--font);letter-spacing:2px;color:var(--dim);margin-bottom:9px}
+.tights .seg{margin-bottom:0}
+.joinrow{display:flex;gap:10px;align-items:stretch}
+.joinrow .code4{flex:1;min-width:0;margin-bottom:0}
+.joinrow #join{flex:0 0 186px;width:auto}
+@media (max-width:900px){ .joinrow{flex-direction:column} .joinrow #join{flex:0 0 auto} }
+
+/* 右侧队伍面板 */
+.team{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.team .panel{padding:14px 12px}
+.team h3{font-size:12px;letter-spacing:3px;color:var(--dim);margin-bottom:10px}
+.team .seats{grid-template-columns:minmax(0,1fr)}
+.team .seat{min-height:0;padding:10px;flex-direction:row;justify-content:flex-start;gap:9px;text-align:left}
+.team .seat .av{width:36px;height:36px;flex:0 0 36px;font-size:15px}
+.team .seat .nm{font-size:12px;text-align:left}
+.team .seat .tags{justify-content:flex-start}
+.team .seat.empty{min-height:46px;padding:8px 10px;flex-direction:row;opacity:.7}
+.team .seat.empty .av{width:26px;height:26px;flex:0 0 26px;font-size:12px}
+#teamHint{font-size:11.5px;color:var(--dim);line-height:1.7;margin-bottom:10px;letter-spacing:.4px}
+#teamCode{display:none;margin-top:10px;gap:6px;flex-direction:column}
+#teamCode.on{display:flex}
+#teamCode .cc{font:900 20px/1 var(--mono);letter-spacing:6px;color:var(--gold);text-align:center;padding:6px 0}
+#teamCode .mini{width:100%}
+
+/* ---------------- 好友 ---------------- */
+.rbadge{position:absolute;top:5px;right:7px;display:none;min-width:16px;height:16px;
+  padding:0 4px;border-radius:9px;background:var(--pink);color:#fff;
+  font:800 10px/16px var(--font);text-align:center;letter-spacing:0;font-style:normal}
+.rbadge.on{display:block}
+.rail button{position:relative}
+/* ---- 商城 / 仓库 / 邮件（阶段七） ---- */
+.shopHead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.shopCoin{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;
+  background:var(--lo);box-shadow:0 0 0 2px var(--ink);font:800 14px/1 var(--mono);color:var(--gold)}
+.goods{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(178px,1fr))}
+.gcard{display:flex;flex-direction:column;gap:6px;padding:12px;background:var(--lo);
+  box-shadow:0 0 0 2px var(--ink);min-width:0}
+.gcard .gname{font:800 14px/1.2 var(--font);letter-spacing:1px;color:var(--text)}
+.gcard .gcat{font-size:10.5px;color:var(--dim);letter-spacing:1px}
+.gcard .gdesc{font-size:11px;line-height:1.5;color:var(--dim);min-height:32px}
+.gcard .gfoot{display:flex;align-items:center;gap:8px;margin-top:auto}
+.gcard .gprice{font:800 13px/1 var(--mono);color:var(--gold);flex:1}
+.gcard .mini{flex:0 0 auto}
+.bagList,.mailList{display:flex;flex-direction:column;gap:10px}
+.bagRow,.mailRow{display:flex;align-items:center;gap:10px;padding:10px 12px;
+  background:var(--lo);box-shadow:0 0 0 2px var(--ink);min-width:0}
+.bagRow .bn,.mailRow .mt{font:800 13px/1.3 var(--font);color:var(--text);flex:1;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bagRow .bc{font:800 13px/1 var(--mono);color:var(--cyan);flex:0 0 auto}
+.mailRow .mbody{font-size:11.5px;color:var(--dim);flex:1;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.mailRow.done{opacity:.55}
+.chargeRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.chargeRow .btn{width:100%;height:44px;font-size:14px}
+@media (max-width:520px){ .chargeRow{grid-template-columns:repeat(2,minmax(0,1fr))} }
+#frIn{flex:1;min-width:0;height:52px;border:0;outline:none;padding:0 14px;background:var(--lo);
+  color:var(--text);font:700 15px/1 var(--mono);letter-spacing:1px;box-shadow:0 0 0 2px var(--ink)}
+#frIn::placeholder{color:#6b6b80;font-family:var(--font);letter-spacing:.6px}
+.joinrow #frAdd{flex:0 0 186px;width:auto}
+.frTip{font-size:12px;line-height:1.7;letter-spacing:.4px;margin-top:10px;min-height:18px;color:var(--dim)}
+.frTip.ok{color:var(--green)}
+.frTip.bad{color:var(--pink)}
+.frList{display:flex;flex-direction:column;gap:8px}
+.frEmpty{font-size:12px;color:var(--dim);line-height:1.8;padding:10px 2px}
+.frRow{display:flex;align-items:center;gap:9px;border:0;cursor:pointer;text-align:left;
+  padding:10px 12px;background:var(--lo);color:var(--text);min-height:48px;
+  box-shadow:0 0 0 2px var(--ink);transition:.12s}
+.frRow:hover{background:var(--hi)}
+.frRow.on{box-shadow:inset 0 0 0 2px var(--cyan),0 0 0 2px var(--ink)}
+.fdot{width:8px;height:8px;flex:0 0 8px;background:#4a4a5e}
+.fdot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+.fnm{flex:1;min-width:0;font:800 13.5px/1.2 var(--font);letter-spacing:.5px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fst{font:700 10.5px/1 var(--font);color:var(--dim);letter-spacing:.5px}
+.fnum{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--pink);
+  color:#fff;font:800 10.5px/18px var(--font);text-align:center}
+.frLog{max-height:260px;overflow:auto;background:rgba(20,20,30,.85);padding:10px 12px;
+  box-shadow:0 0 0 2px var(--ink);font-size:12.5px;line-height:1.9;color:#cfcfe0;
+  min-height:96px;margin-bottom:10px;word-break:break-word}
+.frLog .me{color:var(--gold)}
+.frLog .he{color:var(--cyan)}
+.frLog .when{font:600 10px/1 var(--mono);color:#63637a;margin-left:6px}
+/* 私聊这一行要和底部房间聊天一样宽、按钮一样大 ——
+   不写的话 input 就按字符数给个两百来像素、button 还是个系统小方块，看着像没做完。 */
+#frMsg{flex:1;min-width:0;height:46px;border:0;outline:none;padding:0 12px;background:var(--lo);
+  color:var(--text);font:600 13.5px/1 var(--font);letter-spacing:.5px;box-shadow:0 0 0 2px var(--ink)}
+#frMsg::placeholder{color:#6b6b80;letter-spacing:.4px}
+#frSend{flex:0 0 auto;min-width:84px;height:46px;border:0;cursor:pointer;background:var(--gold);
+  color:#241a00;font:800 13.5px/1 var(--font);letter-spacing:2px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -4px 0 rgba(0,0,0,.2),0 0 0 2px var(--ink)}
+#frSend:active{transform:translateY(2px)}
+@media (max-width:900px){ .joinrow #frAdd{flex:0 0 auto} }
+
+/* 占位面板（仓库/商城/好友/邮件：东西在后面的阶段装） */
+.soon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  min-height:220px;text-align:center;color:var(--dim)}
+.soon b{font-size:15px;color:var(--text);letter-spacing:2px}
+.soon p{font-size:12px;line-height:1.9;letter-spacing:.4px;max-width:340px}
+
+/* 底部聊天条 */
+.ovcount{display:none;font:900 13px/1 var(--font);letter-spacing:2px;color:var(--cyan);
+  margin:-8px 0 14px;text-shadow:0 0 16px rgba(79,216,255,.5)}
+.ovcount.on{display:block}
+.btn.waiting{background:var(--purple);color:#150a2a;box-shadow:
+  inset 0 4px 0 rgba(255,255,255,.28),inset 0 -6px 0 rgba(0,0,0,.2),0 0 0 3px var(--ink),0 8px 0 -2px rgba(0,0,0,.5)}
+
+/* 聊天条：贴在视口底部（不停在那里会一直看不见），滚到最底下也还是最后一块
+   注意：它是 sticky，会把页面最后一块内容压在自己底下（以前「加入房间」那行
+   就被压掉一半）。所以给主区留出跟聊天条差不多高的空白，滚到底就能完整看见。 */
+.chatbar{position:sticky;bottom:0;z-index:5;max-width:1180px;margin:14px auto 0;padding:8px 16px 0;
+  padding-bottom:calc(14px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(8,8,16,.55),rgba(8,8,16,.96) 34%);
+  backdrop-filter:blur(2px)}
+@media (min-height:561px){ .shell{padding-bottom:210px} }
+.ctabs{display:flex;gap:6px;margin-bottom:8px}
+.ctabs button{border:0;cursor:pointer;background:var(--lo);color:var(--dim);padding:0 14px;
+  height:30px;font:700 11.5px/1 var(--font);letter-spacing:1px;box-shadow:0 0 0 2px var(--ink)}
+.ctabs button.on{background:var(--cyan);color:#04222c}
+.ctabs button[disabled]{opacity:.45;cursor:default}
+/* 频道旁边的小红数字：不看着这个频道时才出现 */
+.ctabs .cn{display:none;margin-left:6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;
+  background:var(--pink);color:#fff;font:800 10px/16px var(--font);text-align:center;
+  letter-spacing:0;font-style:normal;vertical-align:middle}
+.ctabs .cn.on{display:inline-block}
+.ctabs button.on .cn{background:#04222c;color:var(--cyan)}
+#chatLog{max-height:92px;overflow:auto;background:rgba(20,20,30,.85);padding:8px 10px;
+  box-shadow:0 0 0 2px var(--ink);font-size:12px;line-height:1.7;color:var(--dim);min-height:40px}
+#chatLog .who{color:var(--cyan);font-weight:800}
+#chatLog .sys{color:var(--gold)}
+#chatLog .me{color:#8b8ba6;font-size:10.5px;margin-left:4px}
+/* 一行聊天：昵称 + 等级 + 内容 + 时间；自己说的靠右（清单一句话：自己的消息靠右高亮） */
+#chatLog .cline{display:flex;align-items:baseline;gap:5px;margin:1px 0}
+#chatLog .cline.mine{justify-content:flex-end;text-align:right}
+#chatLog .cline .lv{color:#7c7c96;font-size:10.5px;flex:0 0 auto}
+#chatLog .cline .tx{flex:0 1 auto;min-width:0;word-break:break-all;color:var(--text)}
+#chatLog .cline.mine .tx{color:var(--gold)}
+#chatLog .cline .tm{color:#63637a;font-size:10px;flex:0 0 auto}
+.chatrow{display:flex;gap:8px;margin-top:8px}
+#chatIn{flex:1;min-width:0;height:44px;border:0;outline:none;padding:0 12px;background:var(--lo);
+  color:var(--text);font:600 13px/1 var(--font);letter-spacing:.5px;box-shadow:0 0 0 2px var(--ink)}
+#chatIn::placeholder{color:#6b6b80}
+#chatSend{flex:0 0 auto;min-width:76px;height:44px;border:0;cursor:pointer;background:var(--gold);
+  color:#241a00;font:800 13px/1 var(--font);letter-spacing:2px;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -4px 0 rgba(0,0,0,.2),0 0 0 2px var(--ink)}
+#chatSend:active{transform:translateY(2px)}
+/* 世界频道冷却中：按钮变灰并显示还剩几秒 */
+#chatSend[disabled]{background:#3a3a4c;color:#9a9ab4;cursor:default;
+  box-shadow:0 0 0 2px var(--ink);transform:none}
+
+/* 窄屏（手机横屏 / 小窗）：左边竖排变成上面一排横滑 */
+/* 屏幕矮（手机横屏 390 高）：贴底聊天会吃掉三分之一屏，退回普通排布 + 只留输入行 */
+@media (max-height:560px){
+  .chatbar{position:static;margin-top:8px}
+  #chatLog{max-height:48px;min-height:0}
+  .chatrow{margin-top:6px}
+}
+@media (max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr);padding:10px 12px 0}
+  .rail{flex-direction:row;overflow-x:auto;position:static;gap:6px;padding-bottom:2px}
+  .rail button{flex:1 0 68px;height:50px;min-height:50px}
+  .team{position:static}
+  .team .seats{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+  .team .seat{flex-direction:column;text-align:center}
+  .team .seat .nm{text-align:center}
+  .row2{grid-template-columns:minmax(0,1fr)}
+  .modes{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+}
 </style>
 </head>
 <body>
@@ -250,79 +492,237 @@ h2{font-size:17px;letter-spacing:3px;margin-bottom:7px}
     <div><b>乐子大乱斗</b><i>O N L I N E &nbsp; L O B B Y</i></div>
   </div>
   <div class="right">
-    <span class="pill" id="coins" title="金币"><i class="coin"></i><span id="coinTxt">0</span></span>
+    <span class="pill" id="coins" title="乐乐币"><i class="coin"></i><span id="coinTxt">0</span></span>
+    <span class="pill" id="creditPill" title="信誉分：打完整局 +2（每天最多 +10），中途退出 -10，每 5 分钟自然回 1 分。低于 60 不能自己开房"><span id="creditTxt">信誉 100</span></span>
+    <span class="pill" id="onlinePill" title="大厅在线人数"><i class="dot on"></i><span id="onlNum">—</span></span>
+    <span class="pill" id="ping" title="和服务器之间的延迟"><span id="pingTxt">— ms</span></span>
     <span class="pill" id="conn"><i class="dot wait"></i><span id="connTxt">连接中</span></span>
-    <div class="me"><span id="meNick">—</span><small id="meSub">—</small></div>
-    <button class="mini" id="logout">退出</button>
+    <!-- 点头像/昵称弹菜单：切换账号 / 复制 ID / 退出登录 -->
+    <button class="acct" id="meBtn" title="点这里换账号">
+      <span class="av2" id="meAv">玩</span>
+      <span class="me"><span id="meNick">—</span><small id="meLv">Lv.1 · <b id="meSub">—</b></small></span>
+    </button>
+    <button class="mini" id="setBtn" title="设置">设置</button>
   </div>
 </header>
 
-<main>
+<main class="shell">
   <!-- 网址不对时的提醒条：默认藏着，脚本判断需要才显示 -->
   <div class="netbar" id="netbar"></div>
 
-  <!-- ============ 大厅：建房 / 加入 ============ -->
-  <section class="grid" id="lobby">
-    <div class="panel">
-      <h2>创建房间</h2>
-      <p class="sub">生成一个 4 位房间号，发给朋友就能一起玩</p>
-      <div class="seg" id="maxSeg">
-        <button data-max="3">3 人</button>
-        <button data-max="4" class="on">4 人</button>
-        <button data-max="5">5 人</button>
+  <!-- 手机竖屏提示：不挡操作，只是劝一句「横过来更舒服」 -->
+  <div class="ptip" id="ptip">手机竖着拿也能用，横过来屏幕宽一些，聊天和队伍都能一起看到。</div>
+
+  <!-- ============ 左侧竖排：五个入口 ============ -->
+  <nav class="rail" id="rail">
+    <button data-pane="play" class="on" title="开始游戏"><b>▶</b>开始游戏</button>
+    <button data-pane="bag" title="仓库"><b>▣</b>仓库</button>
+    <button data-pane="shop" title="商城"><b>¥</b>商城</button>
+    <button data-pane="friend" title="好友"><b>☺</b>好友<i class="rbadge" id="frBadge"></i></button>
+    <button data-pane="mail" title="邮件"><b>✉</b>邮件<i class="rbadge" id="mlBadge"></i></button>
+  </nav>
+
+  <!-- ============ 中间：主区 ============ -->
+  <div class="stage">
+
+    <!-- ---- 开始游戏 ---- -->
+    <section class="pane on" id="lobby" data-pane="play">
+      <div class="panel">
+        <h2>挑个玩法</h2>
+        <p class="sub">先选玩法，再选几个人、哪张地图，最后决定「快速匹配」还是「自己建房」</p>
+        <div class="modes" id="modeList"></div>
       </div>
-      <button class="btn" id="create">创 建 房 间</button>
-    </div>
 
-    <div class="panel">
-      <h2>加入房间</h2>
-      <p class="sub">输入朋友给的 4 位房间号</p>
-      <div class="code4" id="codeWrap">
-        <input class="ci" maxlength="1" inputmode="numeric" aria-label="房间号第 1 位">
-        <input class="ci" maxlength="1" inputmode="numeric" aria-label="房间号第 2 位">
-        <input class="ci" maxlength="1" inputmode="numeric" aria-label="房间号第 3 位">
-        <input class="ci" maxlength="1" inputmode="numeric" aria-label="房间号第 4 位">
-      </div>
-      <button class="btn cyan" id="join">加 入 房 间</button>
-    </div>
-  </section>
-
-  <!-- ============ 房间内 ============ -->
-  <section id="room" class="hide">
-    <div class="panel roomhead">
-      <div class="rcode">
-        <span class="lab">房 间 号</span>
-        <div class="digits" id="roomCode">----</div>
-      </div>
-      <div class="rtools">
-        <button class="mini" id="copyCode">复制房间号</button>
-        <button class="mini" id="copyLink">复制邀请链接</button>
-        <span class="rmeta" id="roomMeta">1 / 4</span>
-      </div>
-    </div>
-
-    <div class="seats" id="seats"></div>
-
-    <div class="banner hide" id="playing">
-      <span>对局进行中 —— 地图：<b id="playMap">城市街区</b></span>
-      <button class="mini" id="reenter">进入地图</button>
-    </div>
-
-    <div class="roomfoot">
-      <button class="btn ghost" id="leave">离 开 房 间</button>
-      <button class="btn green" id="ready">准 备</button>
-      <div class="hostbar hide" id="hostbar">
-        <div class="maps" id="maps">
-          <button data-map="city" class="on">城市</button>
-          <button data-map="town">小镇</button>
-          <button data-map="farm">农场</button>
-          <button data-map="dungeon">地牢</button>
+      <div class="panel">
+        <h2>几个人 · 哪张地图</h2>
+        <div class="row2 tights">
+          <div>
+            <h3 class="mini-h">几个人</h3>
+            <div class="seg" id="maxSeg">
+              <button data-max="3">3 人</button>
+              <button data-max="4" class="on">4 人</button>
+              <button data-max="5">5 人</button>
+            </div>
+          </div>
+          <div>
+            <h3 class="mini-h">哪张地图</h3>
+            <div class="seg" id="lobbyMaps">
+              <button data-map="city" class="on">城市</button>
+              <button data-map="town">小镇</button>
+              <button data-map="farm">农场</button>
+              <button data-map="dungeon">地牢</button>
+            </div>
+          </div>
         </div>
-        <button class="btn" id="start">开 始 游 戏</button>
+      </div>
+
+      <div class="panel">
+        <h2>怎么开始</h2>
+        <div class="row2">
+          <button class="btn" id="quick">快 速 匹 配</button>
+          <button class="btn cyan" id="create">创 建 房 间</button>
+        </div>
+        <p class="sub" style="margin:14px 0 8px">朋友给了房间号？填进去直接进</p>
+        <div class="joinrow">
+          <div class="code4" id="codeWrap">
+            <input class="ci" maxlength="1" inputmode="numeric" aria-label="房间号第 1 位">
+            <input class="ci" maxlength="1" inputmode="numeric" aria-label="房间号第 2 位">
+            <input class="ci" maxlength="1" inputmode="numeric" aria-label="房间号第 3 位">
+            <input class="ci" maxlength="1" inputmode="numeric" aria-label="房间号第 4 位">
+          </div>
+          <button class="btn ghost" id="join">加 入 房 间</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---- 房间内 ---- -->
+    <section class="pane" id="room">
+      <div class="panel roomhead">
+        <div class="rcode">
+          <span class="lab">房 间 号</span>
+          <div class="digits" id="roomCode">----</div>
+        </div>
+        <div class="rtools">
+          <button class="mini" id="copyCode">复制房间号</button>
+          <button class="mini" id="copyLink">复制邀请链接</button>
+          <span class="rmeta" id="roomMeta">1 / 4</span>
+        </div>
+      </div>
+
+      <div class="banner hide" id="playing">
+        <span>对局进行中 —— 地图：<b id="playMap">城市街区</b></span>
+        <button class="mini" id="reenter">进入地图</button>
+      </div>
+
+      <div class="roomfoot">
+        <button class="btn ghost" id="leave">离 开 房 间</button>
+        <button class="btn green" id="ready">准 备</button>
+        <div class="hostbar hide" id="hostbar">
+          <div class="maps" id="maps">
+            <button data-map="city" class="on">城市</button>
+            <button data-map="town">小镇</button>
+            <button data-map="farm">农场</button>
+            <button data-map="dungeon">地牢</button>
+          </div>
+          <button class="btn" id="start">开 始 游 戏</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---- 仓库 / 商城 / 好友 / 邮件 ---- -->
+    <section class="pane" id="paneBag" data-pane="bag">
+      <div class="panel">
+        <h2>仓 库</h2>
+        <p class="sub">买到、领到的东西都在这儿。重复买同一样会自动叠数量。</p>
+        <div class="bagList" id="bagList"><div class="frEmpty">还空着。去「商城」买点东西试试。</div></div>
+      </div>
+    </section>
+
+    <section class="pane" id="paneShop" data-pane="shop">
+      <div class="panel">
+        <h2>商 城</h2>
+        <p class="sub">用<b>乐乐币</b>买。买完直接进仓库。<br>
+          充值是<b>假</b>的：下单 → 管理员确认 → 到「邮件」点领取，不提供真实支付。</p>
+        <div class="shopHead">
+          <span class="mini-h" style="margin:0">我 的 乐 乐 币</span>
+          <span class="shopCoin"><i class="coin"></i><b id="shopCoinTxt">0</b></span>
+        </div>
+        <div class="goods" id="goodsGrid"></div>
+      </div>
+      <div class="panel">
+        <h2>充 值</h2>
+        <p class="sub">选一个档位下单。管理员在后台点「确认」之后，乐乐币会寄到你的邮件里，自己点领取。</p>
+        <div class="chargeRow" id="chargeRow">
+          <button class="btn ghost" data-charge="30">30</button>
+          <button class="btn ghost" data-charge="68">68</button>
+          <button class="btn ghost" data-charge="128">128</button>
+          <button class="btn ghost" data-charge="328">328</button>
+        </div>
+        <div class="frTip" id="chargeTip"></div>
+      </div>
+    </section>
+
+    <section class="pane" id="paneFriend" data-pane="friend">
+      <div class="panel">
+        <h2>加 好 友</h2>
+        <p class="sub">填对方的 ID（点头像 →「复制我的 ID」就能发给别人），或者直接填昵称。
+          加完就是好友，不用等对方点头。</p>
+        <div class="joinrow">
+          <input id="frIn" maxlength="24" placeholder="对方的 ID 或昵称" autocomplete="off">
+          <button class="btn cyan" id="frAdd">加 为 好 友</button>
+        </div>
+        <div class="frTip" id="frTip"></div>
+      </div>
+
+      <div class="panel">
+        <h2>我 的 好 友</h2>
+        <p class="sub">点一个名字就能跟他私聊；绿色小点是「人在线上」。</p>
+        <div class="frList" id="frList">
+          <div class="frEmpty">还没有好友。上面填个 ID 加一个试试。</div>
+        </div>
+      </div>
+
+      <div class="panel" id="frChatBox">
+        <h2 id="frChatTitle">好 友 聊 天</h2>
+        <p class="sub" id="frChatSub">在下面名单里点一个人就跟他聊。</p>
+        <div class="frLog" id="frLog"></div>
+        <div class="chatrow">
+          <input id="frMsg" maxlength="60" placeholder="跟好友说点什么…（最多 60 字）" autocomplete="off">
+          <button id="frSend">发送</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" id="paneMail" data-pane="mail">
+      <div class="panel">
+        <h2>邮 件</h2>
+        <p class="sub">充值到账、活动奖励、系统通知。带「领取」的要点一下，乐乐币才真的进兜里。</p>
+        <div class="mailList" id="mailList"><div class="frEmpty">还没有邮件。</div></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ 右侧：队伍面板 ============ -->
+  <aside class="team">
+    <div class="panel">
+      <h3>队 伍</h3>
+      <div id="teamHint">还没组队。<br>选好玩法，点「快速匹配」等人来，或者「创建房间」把房号发给朋友。</div>
+      <div class="seats" id="seats"></div>
+      <div id="teamCode">
+        <div class="cc" id="teamCodeTxt">----</div>
+        <button class="mini" id="teamCopy">复制邀请链接</button>
       </div>
     </div>
-  </section>
+  </aside>
 </main>
+
+<!-- 账号菜单：点顶栏头像/昵称弹出来 -->
+<div class="menu hide" id="setMenu">
+  <button id="setFull">全屏 / 退出全屏</button>
+  <button id="setHome">回游戏主界面</button>
+  <i>大厅 v3 · 阶段三</i>
+</div>
+
+<div class="menu hide" id="accMenu">
+  <i id="accId">ID —</i>
+  <button id="accSwitch">切换账号</button>
+  <button id="accCopyId">复制我的 ID</button>
+  <button id="logout" class="bad">退出登录</button>
+</div>
+
+<!-- 底部聊天条：房间 / 世界 / 系统 三个频道 -->
+<div class="chatbar">
+  <div class="ctabs">
+    <button data-ch="room" class="on" id="chRoom">房间频道</button>
+    <button data-ch="world" id="chWorld">世界频道<i class="cn" id="cwNum"></i></button>
+    <button data-ch="sys" id="chSys">系统<i class="cn" id="csNum"></i></button>
+  </div>
+  <div id="chatLog"></div>
+  <div class="chatrow" id="chatRow">
+    <input id="chatIn" maxlength="60" placeholder="说点什么…（最多 60 字）" autocomplete="off">
+    <button id="chatSend">发送</button>
+  </div>
+</div>
 
 <div class="foot">
   <span id="tipLine">房间号 4 位 · 最多 5 人 · 断线 25 秒内可重连回房</span>
@@ -335,6 +735,7 @@ h2{font-size:17px;letter-spacing:3px;margin-bottom:7px}
     <div class="ovtitle">开 局 ！</div>
     <div class="ovmap" id="ovMap">城市街区</div>
     <div class="ovmem" id="ovMem"></div>
+    <div class="ovcount" id="ovCount"></div>
     <button class="btn" id="enterMap">进 入 地 图</button>
     <button class="btn ghost" id="closeOv" style="margin-top:10px">留 在 房 间</button>
   </div>
@@ -416,13 +817,38 @@ var S = {
   room: null,
   max: 4,
   map: 'city',
-  started: null,
+  mode: 'hunt',       /* 选中的玩法 */
+  pane: 'play',       /* 左边五个入口当前停在哪个 */
+  matching: false,    /* 是不是正在排队等人 */
+  queueN: 0,          /* 排队里已经有几个人 */
   retry: 0,
   wantConn: true,
   pending: null,      /* 连上后要立刻发的一条指令，比如深链自动加入 */
   pingAt: 0,
-  latency: 0
+  latency: 0,
+  credit: (auth.user && typeof auth.user.credit === 'number') ? auth.user.credit : 100
 };
+/* 断线重连别把人甩回「开始游戏」：上次停在哪个入口，回来还在那儿 */
+try {
+  var savedPane = localStorage.getItem('lezi.lobby.pane');
+  if (savedPane && ['play','bag','shop','friend','mail'].indexOf(savedPane) >= 0) S.pane = savedPane;
+} catch(e){}
+
+/* 玩法表：跟游戏里那套名字对齐。hunt 是变物体躲猫猫，其他走 2D 对打。 */
+var MODES = [
+  { k:'hunt',    n:'变物体躲猫猫', d:'变成屋里的东西躲起来，抓人的来找' },
+  { k:'classic', n:'经典对决',     d:'最普通的对打，谁血先用完谁输' },
+  { k:'blitz',   n:'速战',         d:'血少、节奏快，一局很短' },
+  { k:'inf',     n:'无限火力',     d:'技能不要冷却，随便放' },
+  { k:'one',     n:'一击必杀',     d:'碰一下就倒，别被摸到' },
+  { k:'gaunt',   n:'车轮战',       d:'一个接一个上，看你能撑几个' },
+  { k:'muta',    n:'突变',         d:'地图和规则中途会变' },
+  { k:'fps',     n:'3D 枪战',      d:'第一人称射击，独立页面', fps:true }
+];
+function modeName(k){
+  for (var i=0;i<MODES.length;i++) if (MODES[i].k === k) return MODES[i].n;
+  return k || '对局';
+}
 
 /* ---------------- 小工具 ---------------- */
 var toastTimer = null;
@@ -466,6 +892,7 @@ function connect(){
   ws.onopen = function(){
     S.retry = 0;
     setConn('on', '已连接');
+    try { refreshOnline(); } catch(e){}
     if (S.pending) { var p = S.pending; S.pending = null; send(p); }
     ping();
   };
@@ -474,14 +901,76 @@ function connect(){
     var m;
     try { m = JSON.parse(ev.data); } catch(e){ return; }
 
-    if (m.t === 'me') { S.me = m.user; S.auth.user = m.user; saveAuth(S.auth); renderMe(); return; }
+    if (m.t === 'me') { S.me = m.user; S.auth.user = m.user; saveAuth(S.auth); if (typeof m.user.credit === 'number') S.credit = m.user.credit; renderMe(); return; }
+    if (m.t === 'credit') {
+      /* 信誉分只认服务端报的数 */
+      if (typeof m.credit === 'number') {
+        var was = S.credit;
+        S.credit = m.credit;
+        if (S.me) S.me.credit = m.credit;
+        creditPaint();
+        if (m.credit < was) toast('信誉分 -' + (was - m.credit) + '（现在 ' + m.credit + '）');
+        else if (m.credit > was) toast('信誉分 +' + (m.credit - was) + '（现在 ' + m.credit + '）', true);
+      }
+      return;
+    }
 
     /* 管理台在后台给他加了金币：当场更新数字 + 飘一句「到账」 */
     if (m.t === 'reward') {
       var bal = (typeof m.balance === 'number') ? m.balance : ((S.me && S.me.coins) || 0) + (m.amount || 0);
       if (S.me) { S.me.coins = bal; S.auth.user = S.me; saveAuth(S.auth); }
-      renderMe();
-      toast('充值到账 +' + (m.amount || 0) + ' 金币' + (m.note ? '（' + m.note + '）' : ''), true);
+      econCoins(bal);
+      toast('收到 ' + (m.amount || 0) + ' 乐乐币' + (m.note ? '（' + m.note + '）' : ''), true);
+      return;
+    }
+
+    /* ---------- 商城 / 仓库 / 邮件 ---------- */
+    if (m.t === 'shop/list') {
+      ECON.goods = m.list || [];
+      econCoins(typeof m.coins === 'number' ? m.coins : ECON.coins);
+      if (m.bag) { ECON.bag = m.bag; renderBag(); }
+      renderGoods();
+      return;
+    }
+    if (m.t === 'shop/bought') {
+      econCoins(typeof m.coins === 'number' ? m.coins : ECON.coins);
+      if (m.bag) { ECON.bag = m.bag; renderBag(); }
+      toast('买到了：' + (m.name || m.goodsId) + '（花 ' + (m.cost || 0) + ' 乐乐币）', true);
+      return;
+    }
+    if (m.t === 'shop/payfail') {
+      econCoins(typeof m.coins === 'number' ? m.coins : ECON.coins);
+      toast(m.msg || '乐乐币不够');
+      return;
+    }
+    if (m.t === 'bag/list') {
+      ECON.bag = m.list || [];
+      econCoins(typeof m.coins === 'number' ? m.coins : ECON.coins);
+      renderBag();
+      return;
+    }
+    if (m.t === 'mail/list') {
+      ECON.mail = m.list || [];
+      ECON.unread = Number(m.unread) || 0;
+      renderMail();
+      mailBadgePaint();
+      return;
+    }
+    if (m.t === 'mail/taken') {
+      if (typeof m.coins === 'number') econCoins(m.coins);
+      ECON.unread = typeof m.unread === 'number' ? m.unread : ECON.unread;
+      if (m.bag) { ECON.bag = m.bag; renderBag(); }
+      toast('领取成功' + (m.mail && m.mail.coins ? ' +' + m.mail.coins + ' 乐乐币' : ''), true);
+      send({ t: 'mail/list' });
+      return;
+    }
+    if (m.t === 'charge/ok') {
+      var tip = $('chargeTip');
+      if (tip) {
+        tip.className = 'frTip ok';
+        tip.textContent = '下单成功：' + ((m.order && m.order.amount) || 0) + ' 乐乐币（等管理员确认，确认后去邮件领）';
+      }
+      toast('下单成功，等管理员确认', true);
       return;
     }
 
@@ -489,13 +978,107 @@ function connect(){
 
     if (m.t === 'started') {
       S.started = m;
+      S.matching = false; S.queueN = 0; paintQuick();
       if (S.room) { S.room.state = 'playing'; }
       showStart(m);
-      renderRoom();
+      render();
       return;
     }
 
-    if (m.t === 'pong') { S.latency = Date.now() - (m.at || Date.now()); return; }
+    if (m.t === 'pong') {
+      S.latency = Date.now() - (m.at || Date.now());
+      var pt = $('pingTxt');
+      if (pt) pt.textContent = S.latency + ' ms';
+      return;
+    }
+
+    /* 排队进度：每秒可能来一次，只更新按钮，别往聊天里刷 */
+    if (m.t === 'matchWait') {
+      S.matching = true;
+      S.queueN = Number(m.n) || 1;
+      paintQuick();
+      return;
+    }
+    if (m.t === 'unmatched') {
+      S.matching = false; S.queueN = 0; paintQuick();
+      chatSay('sys', '停止匹配');
+      return;
+    }
+    /* ---------- 聊天三频道 ---------- */
+    if (m.t === 'chat') {
+      var ch0 = (m.ch === 'world' || m.ch === 'sys') ? m.ch : 'room';
+      var rec0 = chRec(ch0 === 'sys' ? 'sys' : 'user', m.nick || '', m.text, m.at, m.id);
+      rec0.whoId = m.from || '';
+      rec0.lv = Number(m.fromLv) || 0;
+      chPush(ch0, rec0);
+      /* 世界频道的冷却以服务端为准：自己发出去被拒了，就把剩余秒数接过来 */
+      if (ch0 === 'world' && m.from && S.me && String(m.from) === String(S.me.id)) chatCdStart(10000);
+      return;
+    }
+    /* 刚上线补发最近 50 条世界聊天 */
+    if (m.t === 'world/history') {
+      var wl = m.list || [];
+      CH.buf.world = [];
+      for (var wi = 0; wi < wl.length; wi++){
+        var w0 = wl[wi];
+        var r0 = chRec('user', w0.nick || '', w0.text, w0.at, w0.id);
+        r0.whoId = w0.from || '';
+        r0.lv = Number(w0.fromLv) || 0;
+        CH.buf.world.push(r0);
+      }
+      if (CH.buf.world.length > CH_MAX) CH.buf.world = CH.buf.world.slice(-CH_MAX);
+      if (CH.cur === 'world') chRender();
+      chPaint();
+      return;
+    }
+    /* 管理员撤回了一条：所有在线的人屏幕上一起消失 */
+    if (m.t === 'chat/recall') {
+      var ch1 = (m.ch === 'world') ? 'world' : 'room';
+      var b1 = CH.buf[ch1] || [];
+      for (var ri = b1.length - 1; ri >= 0; ri--){
+        if (b1[ri].id === m.id){ b1.splice(ri, 1); break; }
+      }
+      if (CH.cur === ch1) chRender();
+      return;
+    }
+
+    /* ---------- 好友 ---------- */
+    if (m.t === 'friend/list') {
+      FRS.list = m.list || [];
+      renderFriends();
+      return;
+    }
+    if (m.t === 'friend/result') {
+      frTip(m.msg || '', m.ok ? 'ok' : 'bad');
+      if (m.ok) toast(m.msg || '好了', true); else toast(m.msg || '没成功');
+      return;
+    }
+    if (m.t === 'dm/history') {
+      var hist = m.list || [];
+      for (var hi = 0; hi < hist.length; hi++){
+        var hr = hist[hi];
+        var hid = (S.me && String(hr.from) === String(S.me.id)) ? String(hr.to) : String(hr.from);
+        frPush(hid, { mine: !!(S.me && String(hr.from) === String(S.me.id)), text: hr.text, at: hr.at });
+      }
+      renderFrLog();
+      renderFriends();
+      return;
+    }
+    if (m.t === 'dm') {
+      var did = frOther(m);
+      var dmMine = !!(S.me && String(m.from) === String(S.me.id));
+      frPush(did, { mine: dmMine, text: m.text, at: m.at });
+      /* 只有「选了他 + 好友面板正开着」才算他看到这句话。
+         光选了人不行 —— 他可能已经切去打游戏了，那样消息就直接刷进记录、不留红点，
+         等于当面说完人走了，白说。 */
+      if (FRS.cur === did && S.pane === 'friend') renderFrLog();
+      else if (!dmMine) {
+        FRS.unread[did] = (FRS.unread[did] || 0) + 1;
+        renderFriends();
+        toast((m.nick || '好友') + ' 给你发了一条消息', true);
+      }
+      return;
+    }
 
     if (m.t === 'kicked') {
       toast(m.msg || '这个手机号在别处进房了');
@@ -504,7 +1087,11 @@ function connect(){
       return;
     }
 
-    if (m.t === 'error') { toast(m.msg || '出错了'); }
+    if (m.t === 'error') {
+      toast(m.msg || '出错了');
+      /* 世界频道冷却被服务端拦下：把剩余秒数接过来，按钮上直接倒着数 */
+      if (typeof m.left === 'number' && m.left > 0) chatCdStart(m.left);
+    }
   };
 
   ws.onclose = function(){
@@ -537,24 +1124,210 @@ $('conn').addEventListener('click', function(){
 /* ============================================================
    渲染
    ============================================================ */
+/* 等级先按乐乐币算（经济那一步再做真的等级）：只是让人有个「在成长」的感觉 */
+function lvOf(coins){
+  return Math.min(99, 1 + Math.floor(Math.sqrt(Math.max(0, coins) / 50)));
+}
 function renderMe(){
   var u = S.me || {};
-  $('meNick').textContent = u.nick || '玩家';
-  $('meSub').textContent = u.id ? ('ID ' + u.id.slice(-6)) : '内部账号';
+  var nick = u.nick || '玩家';
+  $('meNick').textContent = nick;
+  var sub = u.id ? ('ID ' + u.id.slice(-6)) : '内部账号';
+  var lv = $('meLv');
+  if (lv) lv.innerHTML = 'Lv.' + lvOf(u.coins || 0) + ' · <b id="meSub">' + esc(sub) + '</b>';
   var c = $('coinTxt');
   if (c) c.textContent = String(u.coins || 0);
+  creditPaint();
+  var av = $('meAv');
+  if (av) av.textContent = Array.from(nick)[0] || '玩';
+  var ai = $('accId');
+  if (ai) ai.textContent = 'ID ' + (u.id || '—');
 }
 
+/* 顶栏信誉分：100 满、60 以下红（那时候开不了自己的房） */
+function creditPaint(){
+  var el = $('creditTxt'), pill = $('creditPill');
+  if (!el) return;
+  var n = (S.credit == null) ? 100 : Number(S.credit);
+  el.textContent = '信誉 ' + n;
+  if (pill) pill.classList.toggle('low', n < 60);
+}
+
+var PANES = ['play','bag','shop','friend','mail'];
+function paneEl(p){
+  if (p === 'play') return null;
+  return document.getElementById('pane' + p.charAt(0).toUpperCase() + p.slice(1));
+}
+/* 主区一次只开一个面板：有房间时「开始游戏」显示房间，没房间显示选玩法 */
 function render(){
-  if (!S.room) { showLobby(); return; }
-  $('lobby').classList.add('hide');
-  $('room').classList.remove('hide');
-  renderRoom();
+  var p = S.pane || 'play';
+  var secs = document.querySelectorAll('.pane');
+  for (var i = 0; i < secs.length; i++) secs[i].classList.remove('on');
+
+  if (p === 'play'){
+    if (S.room) { $('room').classList.add('on'); renderRoom(); }
+    else $('lobby').classList.add('on');
+  } else {
+    var el = paneEl(p);
+    (el || $('lobby')).classList.add('on');
+  }
+  paintRail();
+  renderTeam();
+
+  /* 房间聊天条只在「开始游戏 / 房间里」出现。
+     好友面板里玩家本来就在私聊，底下再挂一条房间频道，既打架，
+     又会浮上来压住私聊输入框（它贴在屏幕底部）。 */
+  var bar = document.querySelector('.chatbar');
+  if (bar) bar.classList.toggle('hide', p !== 'play');
 }
-function showLobby(){
-  $('room').classList.add('hide');
-  $('lobby').classList.remove('hide');
+function paintRail(){
+  var bs = $('rail').querySelectorAll('button');
+  for (var i = 0; i < bs.length; i++){
+    bs[i].classList.toggle('on', bs[i].getAttribute('data-pane') === (S.pane || 'play'));
+  }
 }
+function setPane(p){
+  if (PANES.indexOf(p) < 0) p = 'play';
+  S.pane = p;
+  try { localStorage.setItem('lezi.lobby.pane', p); } catch(e){}
+  render();
+  /* 切回好友面板要干两件事：
+     ① 把聊天记录重画一遍 —— 刚才不在的时候可能进了新消息，不重画就还是旧的；
+     ② 正在聊的这个人，未读清零 —— 记录都已经铺在眼前了，红点还挂着只是烦人。
+        别人的未读不动，该留的红点继续留着。 */
+  if (p === 'friend') {
+    if (FRS.cur) FRS.unread[FRS.cur] = 0;
+    renderFriends();
+    renderFrLog();
+  }
+  /* 商城 / 仓库 / 邮件：切过去就问一次服务端，别拿旧数据糊弄人 */
+  if (p === 'shop' || p === 'bag' || p === 'mail') econAsk(p);
+}
+/* ================= 商城 / 仓库 / 邮件（阶段七） =================
+   钱和东西都由服务端说了算：这里只负责「发请求」和「把结果画出来」。
+   扣款、入库、邮件领取全在服务端做，客户端改这几行也刷不出乐乐币。 */
+var ECON = { goods: [], coins: 0, bag: [], mail: [], unread: 0, ready: {} };
+
+function econCoins(n){
+  ECON.coins = Math.max(0, Number(n) || 0);
+  if (S.me) { S.me.coins = ECON.coins; S.auth.user = S.me; saveAuth(S.auth); }
+  var a = $('coinTxt'); if (a) a.textContent = String(ECON.coins);
+  var b = $('shopCoinTxt'); if (b) b.textContent = String(ECON.coins);
+  var lv = $('meLv');
+  if (lv && S.me) lv.innerHTML = 'Lv.' + lvOf(S.me.coins || 0) + ' · <b id="meSub">ID ' + String(S.me.id || '').slice(-6) + '</b>';
+}
+function mailBadgePaint(){
+  var b = $('mlBadge');
+  if (!b) return;
+  b.textContent = ECON.unread > 99 ? '99+' : String(ECON.unread || 0);
+  b.classList.toggle('on', (ECON.unread || 0) > 0);
+}
+function renderGoods(){
+  var box = $('goodsGrid');
+  if (!box) return;
+  if (!ECON.goods.length){
+    box.innerHTML = '<div class="frEmpty">商品表还没下来，等一秒钟。</div>';
+    return;
+  }
+  var h = '';
+  for (var i = 0; i < ECON.goods.length; i++){
+    var g = ECON.goods[i];
+    h += '<div class="gcard">' +
+      '<span class="gcat">' + esc(g.cat || '商品') + '</span>' +
+      '<span class="gname">' + esc(g.name || g.id) + '</span>' +
+      '<span class="gdesc">' + esc(g.desc || '') + '</span>' +
+      '<div class="gfoot"><span class="gprice">' + (g.price || 0) + ' 乐乐币</span>' +
+      '<button class="mini" data-buy="' + esc(g.id) + '">买</button></div>' +
+      '</div>';
+  }
+  box.innerHTML = h;
+}
+function renderBag(){
+  var box = $('bagList');
+  if (!box) return;
+  if (!ECON.bag.length){
+    box.innerHTML = '<div class="frEmpty">还空着。去「商城」买点东西试试。</div>';
+    return;
+  }
+  var h = '';
+  for (var i = 0; i < ECON.bag.length; i++){
+    var it = ECON.bag[i];
+    h += '<div class="bagRow"><span class="bn">' + esc(it.name || it.id) +
+      ' <span class="gcat">' + esc(it.cat || '') + '</span></span>' +
+      '<span class="bc">x' + (it.count || 0) + '</span></div>';
+  }
+  box.innerHTML = h;
+}
+function renderMail(){
+  var box = $('mailList');
+  if (!box) return;
+  if (!ECON.mail.length){
+    box.innerHTML = '<div class="frEmpty">还没有邮件。</div>';
+    return;
+  }
+  var h = '';
+  for (var i = 0; i < ECON.mail.length; i++){
+    var m = ECON.mail[i];
+    h += '<div class="mailRow' + (m.taken ? ' done' : '') + '">' +
+      '<span class="mt">' + esc(m.title || '邮件') + '</span>' +
+      '<span class="mbody">' + esc(m.body || '') + '</span>' +
+      (m.taken ? '<span class="gcat">已领取</span>'
+        : '<button class="mini" data-take="' + esc(m.id) + '">' + (m.coins ? '领 ' + m.coins : '领取') + '</button>') +
+      '</div>';
+  }
+  box.innerHTML = h;
+}
+function econPaintAll(){ renderGoods(); renderBag(); renderMail(); mailBadgePaint(); }
+function econAsk(p){
+  if (p === 'shop') send({ t: 'shop/list' });
+  else if (p === 'bag') send({ t: 'bag/list' });
+  else if (p === 'mail') send({ t: 'mail/list' });
+}
+/* 点「买」 */
+$('goodsGrid') && $('goodsGrid').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-buy]') : null;
+  if (!b) return;
+  var gid = b.getAttribute('data-buy');
+  var g = null;
+  for (var i = 0; i < ECON.goods.length; i++) if (ECON.goods[i].id === gid) g = ECON.goods[i];
+  if (g && ECON.coins < (g.price || 0)){ toast('乐乐币不够，还差 ' + ((g.price || 0) - ECON.coins)); return; }
+  send({ t: 'shop/buy', goodsId: gid, count: 1 });
+});
+/* 点「领取」 */
+$('mailList') && $('mailList').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-take]') : null;
+  if (!b) return;
+  send({ t: 'mail/take', id: b.getAttribute('data-take') });
+});
+/* 点充值档位 */
+$('chargeRow') && $('chargeRow').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-charge]') : null;
+  if (!b) return;
+  var amt = Number(b.getAttribute('data-charge'));
+  send({ t: 'charge/order', amount: amt });
+});
+
+function showLobby(){ S.pane = 'play'; render(); }
+
+/* 右侧队伍面板：有房间就显示人 + 房号，没房间就显示提示 */
+function renderTeam(){
+  var r = S.room;
+  var hint = $('teamHint'), box = $('teamCode'), cc = $('teamCodeTxt');
+  if (!r){
+    if (hint) hint.style.display = 'block';
+    if (box) box.classList.remove('on');
+    if ($('seats')) $('seats').innerHTML = '';
+    return;
+  }
+  if (hint) hint.style.display = 'none';
+  if (box) box.classList.add('on');
+  if (cc) cc.textContent = r.code;
+}
+$('rail').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-pane]') : null;
+  if (!b) return;
+  setPane(b.getAttribute('data-pane'));
+});
 
 function renderRoom(){
   var r = S.room;
@@ -616,6 +1389,7 @@ function renderRoom(){
   for (var k = 0; k < mbtns.length; k++) {
     mbtns[k].classList.toggle('on', mbtns[k].getAttribute('data-map') === S.map);
   }
+  renderTeam();
 }
 
 /* ============================================================
@@ -629,12 +1403,80 @@ $('maxSeg').addEventListener('click', function(e){
   for (var i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i] === b);
 });
 
+/* ---- 玩法卡：点哪张就是哪种玩局 ---- */
+function renderModes(){
+  var box = $('modeList');
+  if (!box) return;
+  var h = '';
+  for (var i = 0; i < MODES.length; i++){
+    var m = MODES[i];
+    h += '<button type="button" class="mcard' + (m.fps ? ' fps' : '') +
+         (m.k === S.mode ? ' on' : '') + '" data-mode="' + m.k + '">' +
+         '<b>' + esc(m.n) + '</b><i>' + esc(m.d) + '</i></button>';
+  }
+  box.innerHTML = h;
+  paintMaxSeg();
+}
+$('modeList').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-mode]') : null;
+  if (!b) return;
+  S.mode = b.getAttribute('data-mode');
+  renderModes();
+  paintMaxSeg();
+  if (S.mode === 'fps') toast('3D 枪战是另一个页面，联机还没接上，先能自己玩');
+});
+
+/* 人数档跟着玩法走：躲猫猫是 5 / 7 / 9 个人，其它玩法 3 / 4 / 5。
+   换玩法之后原来选的档位可能就不存在了，所以要把选中项重新对齐。 */
+function paintMaxSeg(){
+  var box = $('maxSeg');
+  if (!box) return;
+  var list = (S.mode === 'hunt') ? [5, 7, 9] : [3, 4, 5];
+  if (list.indexOf(S.max) < 0) S.max = list[1];
+  var h = '';
+  for (var i = 0; i < list.length; i++){
+    h += '<button data-max="' + list[i] + '"' + (list[i] === S.max ? ' class="on"' : '') + '>' + list[i] + ' 人</button>';
+  }
+  box.innerHTML = h;
+}
+
+/* ---- 地图 ---- */
+$('lobbyMaps').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-map]') : null;
+  if (!b) return;
+  S.map = b.getAttribute('data-map');
+  var all = this.querySelectorAll('button');
+  for (var i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i] === b);
+});
+
 $('create').addEventListener('click', function(){
-  if (send({ t: 'create', max: S.max })) {
+  if (send({ t: 'create', max: S.max, mode: S.mode, map: S.map })) {
     this.disabled = true;
     var self = this;
     setTimeout(function(){ self.disabled = false; }, 1200);
   }
+});
+
+/* ---- 快速匹配：排队等人，凑够就发车；再点一次就是不排了 ---- */
+function paintQuick(){
+  var b = $('quick');
+  if (!b) return;
+  if (S.matching){
+    b.textContent = '正在找人 ' + (S.queueN || 1) + '/' + S.max + ' · 再点一下不排了';
+    b.classList.add('waiting');
+  } else {
+    b.textContent = '快 速 匹 配';
+    b.classList.remove('waiting');
+  }
+}
+$('quick').addEventListener('click', function(){
+  if (S.matching){ send({ t: 'unmatch' }); return; }
+  if (!S.ws || S.ws.readyState !== 1) { toast('还没连上服务器，稍等一下'); return; }
+  if (S.room) { toast('你已经在房间里了，先退出来'); return; }
+  S.matching = true; S.queueN = 1;
+  paintQuick();
+  send({ t: 'matchmake', mode: S.mode, size: S.max, map: S.map });
+  chatSay('sys', '开始匹配：' + modeName(S.mode) + ' · ' + (MAPS[S.map] || S.map) + ' · ' + S.max + ' 人');
 });
 
 /* -------- 4 位房间号输入 -------- */
@@ -689,6 +1531,7 @@ $('leave').addEventListener('click', function(){
   send({ t: 'leave' });
   S.room = null;
   S.started = null;
+  stopCountdown();
   $('startOv').classList.add('hide');
   showLobby();
   for (var i = 0; i < cis.length; i++) cis[i].value = '';
@@ -702,10 +1545,8 @@ $('maps').addEventListener('click', function(e){
   renderRoom();
 });
 
-/* 玩法：大厅暂时还没有玩法选择器（那是 T30 的事），先固定躲猫猫 */
-var MODE_DEFAULT = 'hunt';
 $('start').addEventListener('click', function(){
-  send({ t: 'start', map: S.map, mode: (S.room && S.room.mode) || MODE_DEFAULT });
+  send({ t: 'start', map: S.map, mode: (S.room && S.room.mode) || S.mode || 'hunt' });
 });
 
 $('copyCode').addEventListener('click', function(){
@@ -743,14 +1584,21 @@ function showStart(m){
     return (x.isHost ? '★ ' : '') + esc(x.nick) + (x.id === S.me.id ? '（你）' : '');
   }).join(' &nbsp;·&nbsp; ');
   $('startOv').classList.remove('hide');
+  /* 服务端说「这局开了」就是开了 —— 不管是快速匹配还是房主点了「进入地图」。
+     以前只有匹配才自动进，房主点完还得在弹层里再点一次大按钮，
+     很多人以为已经点过了，就一直停在大厅，怎么都进不了局。
+     现在统一 3 秒自己进去；想反悔就点弹层上的「先不进去」。 */
+  startCountdown();
   try { if (window.SFX && SFX.win) SFX.win(); } catch(e){}
 }
 
 function enterMap(){
   var m = S.started;
   var code = (S.room && S.room.code) || (m && m.code) || '';
-  var map = (S.room && S.room.map) || (m && m.map) || S.map;
-  var mode = (S.room && S.room.mode) || (m && m.mode) || MODE_DEFAULT;
+  /* 以服务端「这局已经开打」那条消息为准：房主中途改过地图也只有它是对的。
+     以前先读 room.map，建房时记了默认城市就会把农场顶掉。 */
+  var map = (m && m.map) || (S.room && S.room.map) || S.map;
+  var mode = (m && m.mode) || (S.room && S.room.mode) || S.mode || 'hunt';
   /* token 故意不放进网址：网址会进浏览器历史、会被截图分享；游戏页自己从 localStorage 读同一份 */
   var q = '?online=1&code=' + encodeURIComponent(code) + '&map=' + encodeURIComponent(map) +
           '&mode=' + encodeURIComponent(mode) +
@@ -759,7 +1607,342 @@ function enterMap(){
 }
 $('enterMap').addEventListener('click', enterMap);
 $('reenter').addEventListener('click', enterMap);
-$('closeOv').addEventListener('click', function(){ $('startOv').classList.add('hide'); });
+$('closeOv').addEventListener('click', function(){ stopCountdown(); $('startOv').classList.add('hide'); });
+
+/* 匹配来的局：3 秒倒计时，自己走进去（不用玩家再点一下） */
+var countTimer = null, countLeft = 0;
+function stopCountdown(){
+  if (countTimer){ clearInterval(countTimer); countTimer = null; }
+  var e = $('ovCount');
+  if (e){ e.textContent = ''; e.classList.remove('on'); }
+}
+function startCountdown(){
+  stopCountdown();
+  countLeft = 3;
+  var e = $('ovCount');
+  if (e){ e.classList.add('on'); e.textContent = countLeft + ' 秒后自动进去'; }
+  countTimer = setInterval(function(){
+    countLeft--;
+    if (countLeft <= 0){
+      stopCountdown();
+      $('startOv').classList.add('hide');
+      enterMap();
+      return;
+    }
+    var e2 = $('ovCount');
+    if (e2) e2.textContent = countLeft + ' 秒后自动进去';
+  }, 1000);
+}
+
+/* ============================================================
+   聊天入口：老的 chatSay 保留，一律落到「房间频道」
+   ============================================================ */
+function chatSay(kind, who, text){
+  chPush('room', chRec(kind === 'sys' ? 'sys' : 'user', who, text));
+}
+/* ============================================================
+   聊天三频道：房间 / 世界 / 系统
+   ------------------------------------------------------------
+   房间 = 只有同一局的人看得到（要先进房）。
+   世界 = 全服一条线，谁都能说；10 秒一句，脏话和外链服务端打码。
+   系统 = 只给我自己看的：有人加你好友、管理员发币、匹配成功。
+   三个频道各存一份，最多各留 200 条，切来切去不串台。
+   ============================================================ */
+var CH_MAX = 200;
+var CH = {
+  cur: 'room',
+  buf: { room: [], world: [], sys: [] },
+  un: { room: 0, world: 0, sys: 0 },
+  cdUntil: 0, cdTimer: 0
+};
+function chRec(kind, who, text, at, id){
+  return { kind: kind, who: who || '', text: text || '', at: at || Date.now(), id: id || '', whoId: '', lv: 0 };
+}
+function chPush(ch, rec){
+  if (!CH.buf[ch]) CH.buf[ch] = [];
+  CH.buf[ch].push(rec);
+  if (CH.buf[ch].length > CH_MAX) CH.buf[ch] = CH.buf[ch].slice(-CH_MAX);
+  if (CH.cur === ch) chRender();
+  else CH.un[ch] = (CH.un[ch] || 0) + 1;
+  chPaint();
+}
+function chPaint(){
+  var tabs = document.querySelectorAll('.ctabs button');
+  for (var i = 0; i < tabs.length; i++){
+    tabs[i].classList.toggle('on', tabs[i].getAttribute('data-ch') === CH.cur);
+  }
+  var pairs = [['cwNum', 'world'], ['csNum', 'sys']];
+  for (var j = 0; j < pairs.length; j++){
+    var el = $(pairs[j][0]);
+    if (!el) continue;
+    var n = CH.un[pairs[j][1]] || 0;
+    el.textContent = n > 99 ? '99+' : String(n);
+    el.classList.toggle('on', n > 0);
+  }
+  /* 系统频道是「通知」，不是聊天：输入行收起来，免得人以为能往里说话 */
+  var row = $('chatRow');
+  if (row) row.classList.toggle('hide', CH.cur === 'sys');
+  var inp = $('chatIn');
+  if (inp){
+    inp.placeholder = CH.cur === 'world'
+      ? '全服都看得到 · 10 秒一句（最多 60 字）'
+      : '说点什么…（最多 60 字）';
+  }
+  chatCdPaint();
+}
+function chTime(at){
+  var d = new Date(Number(at) || Date.now());
+  var hh = d.getHours(), mm = d.getMinutes();
+  return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+}
+function chRender(){
+  var log = $('chatLog');
+  if (!log) return;
+  var arr = CH.buf[CH.cur] || [];
+  /* 用户自己往上翻着看历史时，别一有新消息就把他拽回底部 */
+  var atBottom = (log.scrollHeight - log.scrollTop - log.clientHeight) < 24;
+  if (!arr.length){
+    log.innerHTML = '<span class="sys">' + (CH.cur === 'sys'
+      ? '这里会显示：有人加你好友、管理员发东西、匹配成功…'
+      : (CH.cur === 'world' ? '世界频道还没人说话，你先说一句。' : '还没人说话，你先说一句。')) + '</span>';
+    return;
+  }
+  var h = '';
+  for (var i = 0; i < arr.length; i++){
+    var r = arr[i];
+    if (r.kind === 'sys'){
+      h += '<div class="sline"><span class="sys">' + esc(r.text) + '</span></div>';
+      continue;
+    }
+    var mine = !!(S.me && r.whoId && String(r.whoId) === String(S.me.id));
+    var tm = '<span class="tm">' + chTime(r.at) + '</span>';
+    if (mine){
+      /* 自己说的：靠右，昵称就写「我」，一眼分得清谁说的 */
+      h += '<div class="cline mine"><span class="tx">' + esc(r.text) + '</span>' +
+           '<span class="who">我</span>' + tm + '</div>';
+    } else {
+      h += '<div class="cline"><span class="who">' + esc(r.who || '???') + '</span>' +
+           '<span class="lv">Lv.' + (r.lv > 0 ? r.lv : 1) + '</span>' +
+           '<span class="tx">' + esc(r.text) + '</span>' + tm + '</div>';
+    }
+  }
+  log.innerHTML = h;
+  if (atBottom) log.scrollTop = log.scrollHeight;
+}
+function chSwitch(ch){
+  if (!CH.buf[ch]) ch = 'room';
+  CH.cur = ch;
+  CH.un[ch] = 0;
+  chPaint();
+  chRender();
+}
+/* 世界频道 10 秒冷却：按钮上直接显示还剩几秒，不用人自己数 */
+function chatCdPaint(){
+  var b = $('chatSend');
+  if (!b) return;
+  var left = CH.cdUntil - Date.now();
+  if (left > 0){
+    b.disabled = true;
+    b.textContent = Math.ceil(left / 1000) + ' 秒';
+  } else {
+    b.disabled = false;
+    b.textContent = '发送';
+    if (CH.cdTimer){ clearInterval(CH.cdTimer); CH.cdTimer = 0; }
+  }
+}
+function chatCdStart(ms){
+  CH.cdUntil = Date.now() + ms;
+  chatCdPaint();
+  if (!CH.cdTimer) CH.cdTimer = setInterval(chatCdPaint, 250);
+}
+function sendChat(){
+  var inp = $('chatIn');
+  if (!inp) return;
+  var t = inp.value.trim();
+  if (!t) return;
+  if (!S.ws || S.ws.readyState !== 1){ toast('还没连上服务器'); return; }
+  if (CH.cur === 'sys'){ toast('系统频道只能看，不能说话'); return; }
+  if (CH.cur === 'room' && !S.room){
+    toast('房间频道要先进房；想说给全服听，切「世界频道」');
+    return;
+  }
+  if (CH.cur === 'world' && CH.cdUntil > Date.now()){
+    toast('世界频道说慢点，还有 ' + Math.ceil((CH.cdUntil - Date.now()) / 1000) + ' 秒');
+    return;
+  }
+  if (send({ t: 'chat', ch: CH.cur, text: t })){
+    inp.value = '';
+    if (CH.cur === 'world') chatCdStart(10000);
+  }
+}
+$('chatSend').addEventListener('click', sendChat);
+$('chatIn').addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){ e.preventDefault(); sendChat(); }
+});
+document.querySelector('.ctabs').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-ch]') : null;
+  if (!b) return;
+  chSwitch(b.getAttribute('data-ch'));
+});
+
+/* ============================================================
+   好友 + 私聊
+   ------------------------------------------------------------
+   加好友不要对方同意：填 ID 或昵称，点了就是好友。
+   私聊只走服务端（不点对点），这样对面离线也能收到，换设备也看得到。
+   ============================================================ */
+var FRS = { list: [], cur: '', unread: {}, msgs: {} };   /* msgs: 对方id -> [{mine,text,at}] */
+
+function frOther(m){
+  var mine = S.me && String(m.from) === String(S.me.id);
+  return mine ? String(m.to) : String(m.from);
+}
+function frPush(id, rec){
+  var box = FRS.msgs[id] || (FRS.msgs[id] = []);
+  box.push(rec);
+  if (box.length > 60) FRS.msgs[id] = box.slice(-60);
+}
+function frTip(msg, cls){
+  var el = $('frTip');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'frTip' + (cls ? ' ' + cls : '');
+}
+function frBadgePaint(){
+  var n = 0;
+  for (var k in FRS.unread) n += FRS.unread[k] || 0;
+  var b = $('frBadge');
+  if (!b) return;
+  b.textContent = n > 99 ? '99+' : String(n);
+  b.classList.toggle('on', n > 0);
+}
+function renderFriends(){
+  var box = $('frList');
+  if (!box) return;
+  frBadgePaint();
+  if (!FRS.list.length){
+    box.innerHTML = '<div class="frEmpty">还没有好友。上面填个 ID 加一个试试。</div>';
+    return;
+  }
+  var h = '';
+  for (var i = 0; i < FRS.list.length; i++){
+    var f = FRS.list[i];
+    var un = FRS.unread[f.id] || 0;
+    h += '<button type="button" class="frRow' + (FRS.cur === f.id ? ' on' : '') + '" data-fid="' + esc(f.id) + '">' +
+         '<span class="fdot' + (f.online ? ' on' : '') + '"></span>' +
+         '<span class="fnm">' + esc(f.nick) + '</span>' +
+         (un ? '<span class="fnum">' + un + '</span>' : '') +
+         '<span class="fst">' + (f.online ? '在线' : '离线') + '</span>' +
+         '</button>';
+  }
+  box.innerHTML = h;
+}
+function frNameOf(id){
+  for (var i = 0; i < FRS.list.length; i++) if (FRS.list[i].id === id) return FRS.list[i].nick;
+  return id;
+}
+function renderFrLog(){
+  var log = $('frLog');
+  if (!log) return;
+  var id = FRS.cur;
+  if (!id){ log.innerHTML = '<span style="color:#63637a">还没选人。</span>'; return; }
+  var arr = FRS.msgs[id] || [];
+  if (!arr.length){ log.innerHTML = '<span style="color:#63637a">还没聊过，说句话试试。</span>'; return; }
+  var h = '';
+  for (var i = 0; i < arr.length; i++){
+    var r = arr[i];
+    var d = new Date(r.at || Date.now());
+    var hh = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    h += '<div><span class="' + (r.mine ? 'me' : 'he') + '">' +
+         (r.mine ? '我' : esc(frNameOf(id))) + '：</span>' + esc(r.text) +
+         '<span class="when">' + hh + '</span></div>';
+  }
+  log.innerHTML = h;
+  log.scrollTop = log.scrollHeight;
+}
+function openFriend(id){
+  FRS.cur = id;
+  FRS.unread[id] = 0;
+  var t = $('frChatTitle'), sub = $('frChatSub');
+  if (t) t.textContent = '跟 ' + frNameOf(id) + ' 聊';
+  if (sub) sub.textContent = '只有你们两个人看得到';
+  renderFriends();
+  renderFrLog();
+  var inp = $('frMsg');
+  if (inp) inp.focus();
+}
+function sendDm(){
+  var inp = $('frMsg');
+  if (!inp || !FRS.cur) { toast('先在上面点一个好友'); return; }
+  var t = inp.value.trim();
+  if (!t) return;
+  if (!S.ws || S.ws.readyState !== 1){ toast('还没连上服务器'); return; }
+  if (send({ t: 'dm', to: FRS.cur, text: t })) inp.value = '';
+}
+$('frList').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-fid]') : null;
+  if (!b) return;
+  openFriend(b.getAttribute('data-fid'));
+});
+$('frAdd').addEventListener('click', function(){
+  var inp = $('frIn');
+  var who = inp ? inp.value.trim() : '';
+  if (!who) { frTip('先填对方的 ID 或昵称', 'bad'); return; }
+  if (!S.ws || S.ws.readyState !== 1){ frTip('还没连上服务器，稍等一下', 'bad'); return; }
+  if (send({ t: 'friend/add', who: who })) { frTip('正在加…'); if (inp) inp.value = ''; }
+});
+$('frIn').addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){ e.preventDefault(); $('frAdd').click(); }
+});
+$('frSend').addEventListener('click', sendDm);
+$('frMsg').addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){ e.preventDefault(); sendDm(); }
+});
+
+/* ============================================================
+   账号菜单 / 设置菜单
+   ============================================================ */
+$('meBtn').addEventListener('click', function(e){
+  e.stopPropagation();
+  $('setMenu').classList.add('hide');
+  $('accMenu').classList.toggle('hide');
+});
+$('setBtn').addEventListener('click', function(e){
+  e.stopPropagation();
+  $('accMenu').classList.add('hide');
+  $('setMenu').classList.toggle('hide');
+});
+document.addEventListener('click', function(e){
+  var am = $('accMenu'), sm = $('setMenu');
+  if (am && !am.classList.contains('hide') && !am.contains(e.target)) am.classList.add('hide');
+  if (sm && !sm.classList.contains('hide') && !sm.contains(e.target)) sm.classList.add('hide');
+});
+$('accSwitch').addEventListener('click', function(){
+  $('accMenu').classList.add('hide');
+  S.wantConn = false;
+  try { S.ws && S.ws.close(); } catch(e){}
+  try { localStorage.removeItem('lezi.auth'); } catch(e){}
+  location.replace('login.html?next=online.html');
+});
+$('accCopyId').addEventListener('click', function(){
+  $('accMenu').classList.add('hide');
+  copy((S.me && S.me.id) || '', '你的 ID 已经复制');
+});
+$('setFull').addEventListener('click', function(){
+  $('setMenu').classList.add('hide');
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen();
+  } catch(e){ toast('这个浏览器不让全屏'); }
+});
+$('setHome').addEventListener('click', function(){
+  $('setMenu').classList.add('hide');
+  location.href = 'index.html';
+});
+$('teamCopy').addEventListener('click', function(){
+  if (!S.room) return;
+  copy(location.origin + location.pathname + '?code=' + S.room.code, '邀请链接已复制，发群里就行');
+});
 
 /* ============================================================
    退出登录
@@ -779,6 +1962,21 @@ $('logout').addEventListener('click', function(){
    启动
    ============================================================ */
 renderMe();
+renderModes();
+render();
+paintQuick();
+
+/* 顶栏那个「在线」数字：每 15 秒问一次服务器，别一直挂着不更新 */
+function refreshOnline(){
+  fetch(api('/api/health')).then(function(r){ return r.json(); }).then(function(j){
+    var n = $('onlNum');
+    if (!n) return;
+    if (j && j.ok) n.textContent = String(j.online == null ? j.accounts : j.online);
+    else n.textContent = '—';
+  }).catch(function(){ var n = $('onlNum'); if (n) n.textContent = '—'; });
+}
+refreshOnline();
+setInterval(refreshOnline, 15000);
 
 /* 深链：online.html?code=1234 直接进房 */
 var qCode = (new URLSearchParams(location.search)).get('code');
@@ -789,6 +1987,9 @@ if (qCode && /^\d{4}$/.test(qCode)) {
 }
 
 connect();
+/* 聊天条先把空状态画出来（不然打开是一块空白，人也分不清现在是哪个频道） */
+chPaint();
+chRender();
 /* 定期心跳，顺便算延迟 */
 setInterval(function(){
   if (S.ws && S.ws.readyState === 1) {

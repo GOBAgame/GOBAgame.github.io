@@ -351,11 +351,15 @@ function netHint(){
 (function showNetbar(){
   if (!openedWrong()) return;
   var bar = $('netbar');
-  if (!bar) return;
-  bar.innerHTML = '<b>网址不对，联机会连不上。</b><br>' +
-    '你现在开的是单机版地址，那里没有联机服务器。想和同学一起玩，请打开这个网址：<br>' +
-    '<a href="' + SERVER_SITE + '">' + SERVER_SITE + '</a>';
-  bar.classList.add('on');
+  if (bar) {
+    bar.innerHTML = '<b>正在跳去联机版…</b><br>' +
+      '你现在开的是单机版地址（没有联机服务器），马上自动跳到联机网址。<br>' +
+      '没跳的话点这里：<a href="' + SERVER_SITE + '">' + SERVER_SITE + '</a>';
+    bar.classList.add('on');
+  }
+  /* ★ 2026-12-16 用户定：别只摆个链接等玩家自己点，直接强行跳到能联机的网址。
+     提示条留着兜底，万一浏览器拦了替换，人还能看见能点的链接。 */
+  try { location.replace(SERVER_SITE); } catch (e) { }
 })();
 
 /* ---------------- 规则（和服务端一模一样） ---------------- */

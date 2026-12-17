@@ -147,6 +147,37 @@
   #pad.hunt.seeker #scanBtn{display:flex;}
   #pad.hunt.seeker #morphBtn{background:#4fd8ff;}
 
+  /* 抓捕者的「抓」键（手指点它 = 按 E）：平时暗红，走到人跟前才亮成鲜红 */
+  #catchBtn{position:absolute;right:calc(var(--u) * 6);bottom:calc(var(--u) * 40.5);
+    width:calc(var(--u) * 13);height:calc(var(--u) * 13);
+    min-width:64px;min-height:64px;max-width:92px;max-height:92px;
+    border-radius:50%;display:none;align-items:center;justify-content:center;
+    font-size:calc(var(--u) * 3.8);font-weight:900;color:#fff;letter-spacing:.06vh;
+    background:#8c2b40;border:.5vh solid #0a0a12;
+    box-shadow:inset 0 .6vh 0 rgba(255,255,255,.30),
+               inset 0 -.7vh 0 rgba(0,0,0,.30),
+               0 .6vh 0 #0a0a12;
+    transition:transform .07s ease-out,filter .1s;}
+  #catchBtn.near{background:#ff4d6d;box-shadow:inset 0 .6vh 0 rgba(255,255,255,.42),
+               inset 0 -.7vh 0 rgba(0,0,0,.30),
+               0 0 0 .6vh #ffd23f,0 .6vh 0 #0a0a12;}
+  #catchBtn.down{transform:translateY(.4vh) scale(.93);filter:brightness(.82);}
+  #pad.hunt.seeker #catchBtn{display:flex;}
+
+  /* 对局道具键（烟雾弹 / 加速鞋）：躲猫猫里谁都能点，点开选一个用 */
+  #itemBtn{position:absolute;right:calc(var(--u) * 21);bottom:calc(var(--u) * 7);
+    width:calc(var(--u) * 12);height:calc(var(--u) * 12);
+    min-width:58px;min-height:58px;max-width:86px;max-height:86px;
+    border-radius:50%;display:none;align-items:center;justify-content:center;
+    font-size:calc(var(--u) * 3.3);font-weight:900;color:#1a1408;letter-spacing:.06vh;
+    background:#ffd23f;border:.5vh solid #0a0a12;
+    box-shadow:inset 0 .6vh 0 rgba(255,255,255,.44),
+               inset 0 -.7vh 0 rgba(0,0,0,.30),
+               0 .6vh 0 #0a0a12;
+    transition:transform .07s ease-out,filter .1s;}
+  #itemBtn.down{transform:translateY(.4vh) scale(.93);filter:brightness(.82);}
+  #pad.hunt #itemBtn{display:flex;}
+
   /* 桌面预览：手柄半透明，不抢画面 */
   #pad.desk .stick,#pad.desk .mb,#pad.desk #pauseBtn{opacity:.55;}
 
@@ -1001,6 +1032,15 @@ var CHARS = {
   }
 };
 var CHAR_KEYS = ['souyi','zyg','huxiaomei','lanjingling','doubao','changchengpao','xiaoshouzi','mayi'];
+/* ★ 商城 4 个角色 → 实际用哪个人物贴图（现在只有这 8 个有图，就按特点挑最像的）：
+   忍者跑得快 → 小瘦子（全场最快）；机器人皮厚 → 长城炮（血最厚）；
+   橘猫个头小 → 蚂蚁；熊猫体型大 → 蓝精灵（个头最大）。 */
+var EQUIP_CHAR_MAP = {
+  role_ninja: 'xiaoshouzi',
+  role_robot: 'changchengpao',
+  role_cat:   'mayi',
+  role_panda: 'lanjingling'
+};
 
 /* ---------------- 难度 ---------------- */
 var DIFFS = [
@@ -1308,7 +1348,8 @@ Fighter.prototype.update = function(dt, foe){
     return;
   }
 
-  if(this.isAI){ this.updateAI(dt, foe); }
+  if(this.isRemote){ /* 联机对面：位置/朝向/血量全听服务端快照（见 onlSyncFight） */ }
+  else if(this.isAI){ this.updateAI(dt, foe); }
   else { this.updatePlayer(dt, foe); }
 
   if(this.state === 'walk' || this.state === 'jump'){ this.x += this.vx*dt; }
@@ -1451,6 +1492,8 @@ Fighter.prototype.checkHit = function(foe, m){
   var by0 = foe.y - 230, by1 = foe.y;
   if(ax1 > bx0 && ax0 < bx1 && ay1 > by0 && ay0 < by1){
     this.hitDone = true;
+    if(this.isRemote) return;                 /* 对面出手以服务端为准，本地只演动画 */
+    if(G.onlineFight && G.oppId){ onlFightAttack(this, this.move); return; }
     G.resolveHit(this, foe, this.move);
   }
 };
@@ -1525,6 +1568,8 @@ var G = {
   zoomXT:640,
   zoomYT:360,
   statsSaved:false,
+  /* ★ 2026-12-16 联机对打：对手是活人（对面座位），不是本地 AI */
+  onlineFight:false, oppId:'', onlRight:false, onlineFoeName:'',
   startCinematic:function(f){
     this.cine = { active:true, t:0, dur:0.62, char:f.def, side:(f.side==='left'?'left':'right'), text:f.def.ultLine };
     this.flashT = 0.12; this.flashColor = f.def.c1;
@@ -1711,21 +1756,39 @@ var G = {
       }
     }
 
+    /* ★ 2026-12-16 联机对打：opts.onlineFoe = { id, char, nick, hp, right }
+       —— 对面是同一房间里的活人，位置/血量由服务端快照和 hit 消息驱动，不跑 AI、不读本地键盘。 */
+    this.onlineFight = !!opts.onlineFoe;
+    this.oppId = opts.onlineFoe ? String(opts.onlineFoe.id) : '';
+    this.onlineFoeName = opts.onlineFoe ? (opts.onlineFoe.nick || '对手') : '';
+    this.onlRight = !!(opts.onlineFoe && opts.onlineFoe.right);
+
     var foeKey;
-    if(this.mode.duo && opts.p2){ foeKey = opts.p2; }
+    if(opts.onlineFoe){
+      foeKey = (opts.onlineFoe.char && CHARS[opts.onlineFoe.char]) ? opts.onlineFoe.char : pick(others);
+    } else if(this.mode.duo && opts.p2){ foeKey = opts.p2; }
     else if(this.mode.gauntlet){ foeKey = this.gauntQueue[0]; }
     else { foeKey = pick(others); }
     this.foeChar = foeKey;
 
     this.players = [
       new Fighter(playerChar, false, 'left', this.duo ? 'duo1' : 'solo'),
-      new Fighter(foeKey, !this.duo, 'right', this.duo ? 'duo2' : 'solo')
+      new Fighter(foeKey, !this.duo && !opts.onlineFoe, 'right', this.duo ? 'duo2' : 'solo')
     ];
+    if(opts.onlineFoe){
+      this.players[1].isRemote = true;        /* 由服务端快照驱动 */
+      this.players[1].nick = opts.onlineFoe.nick || '';
+    }
     this.round = 1;
     this.wins = [0,0];
     this.roundLog = [];
     this.scene = 'fight';
     this.resetRound();
+    if(opts.onlineFoe && G.players && G.players[1] && Number(opts.onlineFoe.hp) > 0){
+      /* 对面开局血量按服务端名单来（同一局两边看到的是同一个数） */
+      G.players[1].hp = Number(opts.onlineFoe.hp);
+      G.players[1].hpGhost = Number(opts.onlineFoe.hp);
+    }
     MUT.reset();
     if(this.mode.mutate) MUT.roll();
   }
@@ -1774,6 +1837,10 @@ var selPage = 0;
 
 function onBtn(id){
   SFX.sel();
+  /* 道具菜单开着：除了菜单里的按钮，点哪都先算「关掉菜单」 */
+  if(typeof HUNT !== 'undefined' && HUNT.on && HUNT.itemMenu && id.indexOf('hunt_item') !== 0){
+    HUNT.itemMenu = false; return;
+  }
   if(typeof BGM !== 'undefined' && !BGM.on) BGM.start(0.16);
 
   /* 主界面 */
@@ -1836,7 +1903,14 @@ function onBtn(id){
   }
   else if(id === 'back_lobby'){ onlBackToLobby(); }
   else if(id === 'back_select'){ G.scene = 'select'; G.duoPick = []; }
-  else if(id === 'rematch'){ G.startMatch(G.playerChar, G.diffIdx, { p2:G.p2Char }); }
+  else if(id === 'rematch'){
+    if(G.onlineFight && typeof ONL !== 'undefined' && ONL.on){
+      try { if(ONLWS && ONLWS.readyState === 1) ONLWS.send(JSON.stringify({ t: 'fight/restart' })); } catch(e){}
+      G.paused = false;
+      return;
+    }
+    G.startMatch(G.playerChar, G.diffIdx, { p2:G.p2Char });
+  }
   else if(id === 'change_char'){ G.scene = 'select'; G.duoPick = []; }
   else if(id === 'resume'){ G.paused = false; }
   else if(id === 'quit_match'){ G.paused = false; G.scene = 'title'; }
@@ -1846,6 +1920,10 @@ function onBtn(id){
   else if(id === 'hunt_dash'){ huntDash(); }
   else if(id === 'hunt_scan'){ huntScan(); }
   else if(id === 'hunt_quit'){ huntExit(); }
+  else if(id === 'hunt_item'){ huntItemMenuToggle(); }
+  else if(id === 'hunt_item_smoke'){ huntUseItem('prop_smoke'); }
+  else if(id === 'hunt_item_speed'){ huntUseItem('prop_speed'); }
+  else if(id === 'hunt_item_close'){ HUNT.itemMenu = false; }
   else if(id === 'hunt_ask_no'){ HUNT.askQuit = false; }
   else if(id === 'hunt_ask_yes'){ huntQuitConfirm(); }
   else if(id === 'hunt_again'){ huntStart(HUNT.key, HUNT.mapKey); }
@@ -1907,7 +1985,11 @@ function update(dt){
     G.koT += dt;
     for(var m=0;m<G.players.length;m++){ G.players[m].update(dt, G.players[1-m]); }
     if(G.koT > 1.7){
-      if(G.mode.gauntlet){
+      if(G.onlineFight){
+        /* 联机对打：一方倒地就分胜负，打完回大厅（没有下一回合、也没有再打一场） */
+        G.phase = 'over'; G.overT = 0; G.inputEnabled = false;
+        if(G.wins[0] > G.wins[1]) SFX.win(); else SFX.lose();
+      } else if(G.mode.gauntlet){
         if(G.players[0].dead){
           G.phase = 'over'; G.overT = 0; G.inputEnabled = false; SFX.lose();
         } else if(G.gauntIdx >= G.gauntQueue.length){
@@ -1956,8 +2038,11 @@ function update(dt){
   a.update(dt*d0, b);
   b.update(dt*d1, a);
 
+  /* 联机对打：对面位置 / 朝向 / 血量按服务端快照摆 */
+  if(G.onlineFight) onlSyncFight(dt);
+
   var dx = b.x - a.x, minD = 78;
-  if(Math.abs(dx) < minD && a.state !== 'ko' && b.state !== 'ko'){
+  if(!G.onlineFight && Math.abs(dx) < minD && a.state !== 'ko' && b.state !== 'ko'){
     var push = (minD - Math.abs(dx)) * 0.5;
     var s = dx >= 0 ? 1 : -1;
     a.x -= push*s; b.x += push*s;
@@ -3553,6 +3638,7 @@ var HUNT = {
   /* ★ 抓捕者技能（纯客户端表现，位置照样以自己上报的为准，服务端判定不变） */
   dashT:0, dashCd:0, scanT:0, scanCd:0, scanX:0, scanY:0, markIds:{},
   hitLog:{}, seekerScore:0,
+  itemMenu:false, speedT:0, fx:[],
   camX:0, camY:0,
   g:null
 };
@@ -3702,6 +3788,10 @@ function huntWalkable(c, r){
 
 /* ---------------- 开局 ---------------- */
 function huntStart(charKey, mapKey){
+  /* ★ 商城装上的角色：进躲猫猫就用那个小人（没装就还是自己选的那个） */
+  if(typeof ONL !== 'undefined' && ONL.on && ONL.equip && ONL.equip.char && EQUIP_CHAR_MAP[ONL.equip.char]){
+    charKey = EQUIP_CHAR_MAP[ONL.equip.char];
+  }
   HUNT.on = true;
   HUNT.t = 0;
   /* 一局 10 分钟：联机时以服务端给的 durMs 为准，单机就用默认 600 秒 */
@@ -3743,9 +3833,11 @@ function huntStart(charKey, mapKey){
   HUNT.netSeeker = false;
   HUNT.caughtIds = {};
   HUNT.catchCd = 0;
+  HUNT.nearId = null; HUNT.nearNick = '';
   HUNT.dashT = 0; HUNT.dashCd = 0;
   HUNT.scanT = 0; HUNT.scanCd = 0;
   HUNT.markIds = {}; HUNT.hitLog = {}; HUNT.seekerScore = 0;
+  HUNT.itemMenu = false; HUNT.speedT = 0; HUNT.fx = [];
   if(typeof ONL !== 'undefined' && ONL.on && ONL.match){
     HUNT.seekerId = String(ONL.match.seekerId || '');
     HUNT.netSeeker = !!HUNT.seekerId;
@@ -3770,7 +3862,8 @@ function huntStart(charKey, mapKey){
     HUNT.vx = 0; HUNT.vy = 0;
     HUNT.hunter = { key:charKey, x:HUNT.px, y:HUNT.py, face:0, state:'player', tx:0, ty:0, scan:0, daze:0 };
     HUNT.catchCd = 1.5;                    /* 开局 1.5 秒不许抓，给躲的人一点起跑时间 */
-    HUNT.hint = '你是抓捕者 —— 追上去，靠近了就抓住他';
+    HUNT.hint = TOUCH ? '你是抓捕者 —— 追上去，靠近后点「抓」'
+                      : '你是抓捕者 —— 追上去，靠近后按 E 抓他';
     HUNT.hintT = 5.5;
   } else {
     HUNT.hunter = { key:hk, x:hx0, y:hy0, face:0, state:'patrol', tx:0, ty:0, scan:0, daze:0 };
@@ -3985,6 +4078,13 @@ function huntUpdate(dt){
   if(HUNT.hintT > 0) HUNT.hintT -= dt;
   if(HUNT.morphT > 0) HUNT.morphT -= dt;
   if(HUNT.inv > 0) HUNT.inv -= dt;
+  if(HUNT.speedT > 0) HUNT.speedT -= dt;
+  if(HUNT.fx && HUNT.fx.length){
+    for(var _fi = HUNT.fx.length - 1; _fi >= 0; _fi--){
+      HUNT.fx[_fi].t -= dt;
+      if(HUNT.fx[_fi].t <= 0) HUNT.fx.splice(_fi, 1);
+    }
+  }
 
   if(HUNT.over){
     HUNT.overT += dt;
@@ -4016,7 +4116,7 @@ function huntUpdate(dt){
   var left = anyDown(M.left), right = anyDown(M.right);
   var up = anyDown(M.up), down = anyDown(['s','arrowdown']);
 
-  var spd = 138 * (HUNT.morph ? 0.25 : 1);
+  var spd = 138 * (HUNT.morph ? 0.25 : 1) * (HUNT.speedT > 0 ? 1.6 : 1);
   var mx = 0, my = 0;
   if(left) mx -= 1;
   if(right) mx += 1;
@@ -4157,9 +4257,22 @@ function huntScan(){
   try { SFX.sel(); } catch(e){ }
 }
 
+/* 抓人：必须靠近（<46 像素）再按 E / 点「抓」才发 hunt/catch。
+   成不成由服务端判定（距离 > 96 不认）；这里只是「我按了要抓谁」。 */
+function huntTryCatch(){
+  if(HUNT.role !== 'seeker' || HUNT.over) return;
+  if(HUNT.catchCd > 0) return;
+  if(!HUNT.nearId) return;
+  HUNT.catchCd = 0.45;
+  try { ONLWS.send(JSON.stringify({ t:'hunt/catch', to:HUNT.nearId })); } catch(e){}
+  HUNT.hint = '抓住了 ' + (HUNT.nearNick || '一个');
+  HUNT.hintT = 1.4;
+  try { SFX.ko(); } catch(e){}
+}
+
 /* ---------------- 抓捕者（真人）每帧 ----------------
    这条路只有「服务端点名叫我抓」的人会走：输入直接驱那个红角色，
-   靠近谁就报给服务端「我要抓他」，成不成由服务端判定。 */
+   走到别人跟前要按 E 才抓，成不成由服务端判定。 */
 function huntUpdateSeeker(dt){
   if(consume('escape')){ huntExit(); return; }
 
@@ -4179,7 +4292,7 @@ function huntUpdateSeeker(dt){
   if(consume('shift')) huntDash();
   if(consume('q')) huntScan();
 
-  var spd = 168 * (HUNT.dashT > 0 ? 2.0 : 1);
+  var spd = 168 * (HUNT.dashT > 0 ? 2.0 : 1) * (HUNT.speedT > 0 ? 1.6 : 1);
   var mx = 0, my = 0;
   if(left) mx -= 1;
   if(right) mx += 1;
@@ -4204,24 +4317,23 @@ function huntUpdateSeeker(dt){
   var hu = HUNT.hunter;
   if(hu){ hu.x = HUNT.px; hu.y = HUNT.py; hu.face = HUNT.face; hu.state = 'player'; }
 
+  /* ★ 2026-12-16 用户定：走到跟前不算抓到 —— 必须「靠近 + 按 E」才抓
+     （以前 dd<46 就自动发 hunt/catch，抓捕者从旁边路过就把人碰死了）。
+     触屏的红色「抓」键走 huntTryCatch()，和按 E 同一条路。 */
   if(HUNT.catchCd > 0) HUNT.catchCd -= dt;
-  if(HUNT.catchCd <= 0 && typeof ONL !== 'undefined' && ONL.remote){
+  var _nearId = null, _nearR = null, _nearD = 9999;
+  if(typeof ONL !== 'undefined' && ONL.remote){
     for(var id in ONL.remote){
       var rr = ONL.remote[id];
       if(!rr || !rr.a) continue;
       if(HUNT.caughtIds && HUNT.caughtIds[id]) continue;
       var dd = Math.sqrt(Math.pow(rr.x - HUNT.px, 2) + Math.pow(rr.y - HUNT.py, 2));
-      if(dd < 46){
-        /* 先不记「抓到」——要等服务端回话才算数；没回话就隔 0.45 秒再试 */
-        HUNT.catchCd = 0.45;
-        try { ONLWS.send(JSON.stringify({ t:'hunt/catch', to:id })); } catch(e){}
-        HUNT.hint = '抓住了 ' + (rr.nick || '一个');
-        HUNT.hintT = 1.4;
-        try { SFX.ko(); } catch(e){}
-        break;
-      }
+      if(dd < 46 && dd < _nearD){ _nearD = dd; _nearId = id; _nearR = rr; }
     }
   }
+  HUNT.nearId = _nearId;
+  HUNT.nearNick = _nearR ? (_nearR.nick || '') : '';
+  if(_nearId && consume('e')) huntTryCatch();
 
   var vw = W / HSC, vh = H / HSC;
   var wantX = clamp(HUNT.px - vw/2, 0, Math.max(0, GW*KT - vw));
@@ -4283,6 +4395,24 @@ function drawHuntActor(wx, wy, key, face, size, alpha, tint){
     ctx.beginPath(); ctx.arc(p.x, p.y + bob, s*0.34, 0, 6.283); ctx.fill();
   }
   ctx.restore();
+}
+
+/* 别人变了物件：画他变的那个物件（跟本人眼里的伪装长一个样）。
+   以前别人变身后只把人画淡到 0.35 —— 等于「变了也没人看得见」。 */
+function drawHuntMorphObj(kind, wx, wy, alpha){
+  var pd = HPROP[kind];
+  if(!pd || !pd.tiles || !HUNT.g) return false;
+  var pw = (wx - HUNT.camX)*HSC, ph = (wy - HUNT.camY)*HSC;
+  var ss = KT*HSC;
+  var img = KIMG[HUNT.g.def.tex];
+  ctx.save();
+  if(alpha !== undefined && alpha < 1) ctx.globalAlpha = clamp(alpha, 0, 1);
+  kTile(img, pd.tiles[0][0], pd.tiles[0][1], pw - ss/2, ph - ss*0.75, ss+0.6, ss+0.6);
+  if(pd.tiles.length > 1){
+    kTile(img, pd.tiles[1][0], pd.tiles[1][1], pw - ss/2, ph + ss*0.25, ss+0.6, ss+0.6);
+  }
+  ctx.restore();
+  return true;
 }
 
 function drawHuntWorld(){
@@ -4466,6 +4596,11 @@ function drawHunt(){
     }
   }
 
+  /* 装扮：自己装的金色描边 / 雨中特效 */
+  if(typeof ONL !== 'undefined' && ONL.on && ONL.equip && ONL.equip.skin){
+    drawEquipSkin(HUNT.px, HUNT.py, ONL.equip.skin, G.t);
+  }
+
   var blink = (HUNT.inv > 0) ? (0.4 + 0.6*Math.abs(Math.sin(G.t*11))) : 1;
   if(HUNT.morph){
     var pd = HPROP[HUNT.morph];
@@ -4514,11 +4649,15 @@ function drawHunt(){
     /* 抓捕者是真人：他已经被上面那个红角色画出来了，别再画第二遍 */
     if(HUNT.netSeeker && String(_rid) === HUNT.seekerId) continue;
     var _col = CHARS[_r.key] ? CHARS[_r.key].c1 : '#4fd8ff';
-    /* 他变成物件的时候画淡一点（真正"变成物件"的样子要等 T30 的伪装同步） */
     /* 被扫描标出来的人：不管他变成什么物件，都按真人画满 + 头顶红三角 */
     var _mkOn = !!(HUNT.markIds && HUNT.markIds[_rid]);
-    var _al = _mkOn ? 1 : (_r.m ? 0.35 : 1);
-    drawHuntActor(_r.x, _r.y, _r.key, _r.f, 17, _al, _mkOn ? '#ff4d6d' : _col);
+    /* ★ 2026-12-16 用户定：别人变了物件，就画他变的那个物件（不然躲了也白躲）；
+       只有没变身、或者被扫描标出来时，才画真人。 */
+    if(_r.m && !_mkOn && drawHuntMorphObj(_r.m, _r.x, _r.y, 1)){
+      /* 已画成物件 */
+    } else {
+      drawHuntActor(_r.x, _r.y, _r.key, _r.f, 17, 1, _mkOn ? '#ff4d6d' : _col);
+    }
     if(_mkOn){
       var _mpp = hw2s(_r.x, _r.y);
       ctx.save();
@@ -4530,12 +4669,19 @@ function drawHunt(){
       ctx.closePath(); ctx.fill();
       ctx.restore();
     }
-    if(_r.nick){
+    if(_r.nick && (!_r.m || _mkOn)){
       var _sp = hw2s(_r.x, _r.y);
-      pText(_r.nick, _sp.x, _sp.y - 30, 12, _r.m ? 'rgba(200,220,255,.55)' : _col, 'center');
+      pText(_r.nick, _sp.x, _sp.y - 30, 12, _col, 'center');
+    }
+    /* 别人的装扮：变身藏起来时不画，被扫出来 / 没变身才画 */
+    if(ONL.skins && ONL.skins[String(_rid)] && (!_r.m || _mkOn)){
+      drawEquipSkin(_r.x, _r.y, ONL.skins[String(_rid)], G.t);
     }
   }
   }
+
+  /* 烟雾弹的烟：盖在人和物件上面、灯光之前（不然看不见） */
+  drawHuntSmoke();
 
   drawHuntLight();
 
@@ -4579,6 +4725,88 @@ function huntSkillBar(x, y, w, label, kind){
         x + w/2, y + 9, 12, on ? '#0a0a12' : P.dim, 'center', true);
 }
 
+/* ---------- 装备装扮 / 局内道具（2026-12-16 用户：买的东西要能用） ---------- */
+/* 金色描边 / 雨中特效：直接按屏幕坐标画，躲猫猫和对打都能用 */
+function drawEquipSkinAt(sx, sy, skin, sc, now){
+  if(!skin) return;
+  sc = sc || 1;
+  var rx = 26 * sc, ry = 11 * sc;
+  if(skin === 'skin_gold'){
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = '#ffd23f';
+    ctx.lineWidth = Math.max(2, 3 * sc);
+    ctx.beginPath(); ctx.ellipse(sx, sy + 3 * sc, rx, ry, 0, 0, 6.283); ctx.stroke();
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = '#ffd23f';
+    ctx.beginPath(); ctx.ellipse(sx, sy + 3 * sc, rx, ry, 0, 0, 6.283); ctx.fill();
+    ctx.restore();
+  } else if(skin === 'skin_rain'){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(130,195,255,.9)';
+    ctx.lineWidth = Math.max(1.2, 1.6 * sc);
+    var tt = now || G.t || 0;
+    for(var i = 0; i < 9; i++){
+      var rx2 = sx + Math.sin(i * 2.3) * rx * 0.9;
+      var phase = (i * 3.7) % 5;
+      var dy = ((tt * 110 + phase * 13) % 42) * sc;
+      var ry2 = sy - 46 * sc + dy;
+      ctx.beginPath(); ctx.moveTo(rx2, ry2); ctx.lineTo(rx2 - 2 * sc, ry2 + 7 * sc); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+function drawEquipSkin(wx, wy, skin, now){
+  if(!skin) return;
+  var p = hw2s(wx, wy);
+  drawEquipSkinAt(p.x, p.y, skin, HSC * 0.9, now);
+}
+/* 烟雾弹：一团灰白烟，盖住底下的人（谁放的都画，6 秒散） */
+function drawHuntSmoke(){
+  if(!HUNT.fx || !HUNT.fx.length) return;
+  for(var i = 0; i < HUNT.fx.length; i++){
+    var f = HUNT.fx[i];
+    if(f.kind !== 'smoke') continue;
+    var p = hw2s(f.x, f.y);
+    var age = f.max - f.t;
+    var a = clamp(f.t / 1.4, 0, 1) * clamp(age / 0.5, 0, 1);
+    var R = 78 * HSC;
+    ctx.save();
+    ctx.globalAlpha = 0.9 * a;
+    for(var j = 0; j < 7; j++){
+      var ang = j * 0.9 + age * 0.6;
+      var rr2 = (j === 0) ? 0 : R * (0.45 + 0.12 * (j % 3));
+      var cx2 = p.x + Math.cos(ang) * rr2, cy2 = p.y - 10 + Math.sin(ang) * rr2 * 0.6;
+      var gr = ctx.createRadialGradient(cx2, cy2, 4, cx2, cy2, R * 0.78);
+      gr.addColorStop(0, 'rgba(226,232,240,.95)');
+      gr.addColorStop(0.65, 'rgba(190,198,212,.82)');
+      gr.addColorStop(1, 'rgba(160,170,186,0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(cx2, cy2, R * 0.78, 0, 6.283); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+function huntItemCount(gid){
+  var arr = (typeof ONL !== 'undefined' && ONL.bag) ? ONL.bag : [];
+  for(var i = 0; i < arr.length; i++) if(arr[i] && arr[i].id === gid) return arr[i].count || 0;
+  return 0;
+}
+function huntItemMenuToggle(){
+  HUNT.itemMenu = !HUNT.itemMenu;
+  try { SFX.sel(); } catch(e){}
+}
+function huntUseItem(gid){
+  HUNT.itemMenu = false;
+  if(typeof ONL === 'undefined' || !ONL.on){
+    HUNT.hint = '道具要进联机对局里才能用'; HUNT.hintT = 1.8; return;
+  }
+  if(huntItemCount(gid) <= 0){
+    HUNT.hint = '仓库里没有这个道具了，去大厅「商城」买'; HUNT.hintT = 2; return;
+  }
+  try { ONLWS.send(JSON.stringify({ t: 'item/use', goodsId: gid })); } catch(e){}
+}
+
 function drawHuntHUD(){
   var bw = W - 520, bx = 260, by = 22;
   pBox(bx, by, bw, 20, 'rgba(8,10,16,.80)', false);
@@ -4619,6 +4847,15 @@ function drawHuntHUD(){
   pText(st, sx + sw + 108, sy + 8, 14, HUNT.morph ? '#3ddc84' : P.text, 'center');
   }
 
+  /* 抓捕者：走到别人跟前，那个人头上冒「按 E 抓」（手机：点「抓」） */
+  if(HUNT.role === 'seeker' && HUNT.nearId && typeof ONL !== 'undefined' && ONL.remote && ONL.remote[HUNT.nearId]){
+    var _nr = ONL.remote[HUNT.nearId];
+    var _np = hw2s(_nr.x, _nr.y);
+    var _tip = TOUCH ? '点「抓」' : '按 E 抓';
+    pBox(_np.x - 44, _np.y - 60, 88, 24, 'rgba(8,10,16,.82)', false);
+    pText(_tip, _np.x, _np.y - 48, 14, '#ffd23f', 'center', true);
+  }
+
   if(HUNT.hintT > 0){
     ctx.save();
     ctx.globalAlpha = clamp(HUNT.hintT*1.5, 0, 1);
@@ -4635,7 +4872,7 @@ function drawHuntHUD(){
        右上角的「变身」也不画 —— 右下角已经有真按钮了，画两个是重复 */
     drawPixelButton('hunt_quit', W - 196, 60, 164, 46, '退出', P.panelHi, false);
   } else {
-    pText(HUNT.role === 'seeker' ? 'WASD 走 · 靠近自动抓 · ESC 退出'
+    pText(HUNT.role === 'seeker' ? 'WASD 走 · 靠近按 E 抓 · Shift 冲刺 · Q 扫描 · ESC 退出'
                                  : 'WASD 走 · E 变身（手机点「变身」） · ESC 退出',
           24, H - 22, 13, P.dim, 'left');
     if(HUNT.role === 'seeker'){
@@ -4647,6 +4884,26 @@ function drawHuntHUD(){
       /* 「退出」原来跟「变身」画在同一格，压在它上面还抢点击 —— 挪到下面一行 */
       drawPixelButton('hunt_quit', W - 196, 112, 164, 34, '退出', P.panelHi, false);
     }
+    drawPixelButton('hunt_item', W - 196, 152, 164, 38, '道 具', '#ffd23f', false);
+  }
+
+  /* 道具菜单：只用仓库里真有的，数量以服务端账本为准 */
+  if(HUNT.itemMenu && !HUNT.over){
+    ctx.save();
+    ctx.fillStyle = 'rgba(6,8,14,.72)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    var _cw = 360, _cx = W/2 - _cw/2, _cy = H/2 - 130;
+    pBox(_cx, _cy, _cw, 260, 'rgba(20,20,30,.96)', true);
+    pCorners(_cx, _cy, _cw, 260, 20, '#ffd23f', 4);
+    pText('用 道 具', W/2, _cy + 30, 20, '#ffd23f', 'center', true);
+    drawPixelButton('hunt_item_smoke', _cx + 24, _cy + 58, _cw - 48, 48,
+      '烟雾弹 x' + huntItemCount('prop_smoke'), '#8fb8d8', false);
+    pText('放一团烟，6 秒内挡住视线', W/2, _cy + 120, 12, P.dim, 'center');
+    drawPixelButton('hunt_item_speed', _cx + 24, _cy + 134, _cw - 48, 48,
+      '加速鞋 x' + huntItemCount('prop_speed'), '#3ddc84', false);
+    pText('3 秒内跑得更快', W/2, _cy + 196, 12, P.dim, 'center');
+    drawPixelButton('hunt_item_close', _cx + 24, _cy + 210, _cw - 48, 34, '关 闭', P.panelHi, false);
   }
 }
 
@@ -5294,7 +5551,8 @@ function drawDiff(){
    ============================================================ */
 function drawOver(){
   var isGaunt = G.mode && G.mode.gauntlet;
-  var win = isGaunt ? (G.gauntIdx >= G.gauntQueue.length) : (G.wins[0] >= G.mode.rounds);
+  var win = G.onlineFight ? (G.wins[0] > G.wins[1])
+    : (isGaunt ? (G.gauntIdx >= G.gauntQueue.length) : (G.wins[0] >= G.mode.rounds));
   var t = G.overT;
   var p = clamp(t/0.35, 0, 1);
   var s = easeOutBack(p);
@@ -5302,7 +5560,7 @@ function drawOver(){
   /* 战绩只记一次（双人不记） */
   if(!G.statsSaved){
     G.statsSaved = true;
-    if(!G.duo) SAVE.record(win, G.players[0].maxCombo, G.foeChar);
+    if(!G.duo && !G.onlineFight) SAVE.record(win, G.players[0].maxCombo, G.foeChar);
   }
 
   ctx.fillStyle = 'rgba(10,10,18,.90)';
@@ -5341,7 +5599,7 @@ function drawOver(){
   /* 统计 */
   var p0 = G.players[0];
   var stats = [
-    ['难度', G.diff ? G.diff.name : '-'],
+    [G.onlineFight ? '对手' : '难度', G.onlineFight ? (G.onlineFoeName || '联机对手') : (G.diff ? G.diff.name : '-')],
     ['最高连击', p0.maxCombo + ' HIT'],
     ['剩余血量', Math.round(p0.hp) + ' / ' + Math.round(p0.def.hpMax * ((G.mode&&G.mode.hpMul)||1))]
   ];
@@ -5488,6 +5746,12 @@ function render(){
   drawShadow(order[0]); drawShadow(order[1]);
   drawFighter(order[0]);
   drawFighter(order[1]);
+  /* 装扮：金色描边 / 雨中特效（自己 + 联机对面；画在脚下，不要盖住人） */
+  if(typeof ONL !== 'undefined' && ONL.on){
+    if(ONL.equip && ONL.equip.skin) drawEquipSkinAt(p0.x, p0.y, ONL.equip.skin, 1.05, G.t);
+    if(G.onlineFight && G.oppId && ONL.skins && ONL.skins[String(G.oppId)])
+      drawEquipSkinAt(p1.x, p1.y, ONL.skins[String(G.oppId)], 1.05, G.t);
+  }
   drawAttackFx(order[0]);
   drawAttackFx(order[1]);
 
@@ -5677,6 +5941,9 @@ Promise.all(jobs).then(function(){
     remote: {},        /* 别人：id -> {x,y,f,m,hp,a,key,nick} */
     meHp: 100,         /* 我的血：只许服务端改（hit 消息里带下来） */
     credit: 100,       /* 信誉分：只许服务端改（me / credit 消息里带下来） */
+    equip: { char: '', skin: '' },  /* 商城装上的角色 / 装扮（服务端给） */
+    bag: [],           /* 仓库（服务端给，道具数量以它为准） */
+    skins: {},         /* 这局每个人装的装扮：id -> skin（出生名单里给） */
     lastSnapAt: 0      /* 上次收到服务端位置包的时间（用来判断对面是不是掉线了） */
   };
 
@@ -5796,6 +6063,13 @@ Promise.all(jobs).then(function(){
 
   /* ---------- 开局：只由服务端的 matchStart 打开（不写死在页面加载完） ----------
      按玩法分派：房间选的是什么玩法，就开什么玩法，不许一律当躲猫猫。 */
+  /* 商城装上的角色优先：没装就用自己选的那个小人 */
+  function onlMyChar(){
+    var base = G.playerChar || 'souyi';
+    var e = (ONL && ONL.equip && ONL.equip.char) || '';
+    if(e && EQUIP_CHAR_MAP[e]) return EQUIP_CHAR_MAP[e];
+    return base;
+  }
   function onlBeginMatch(){
     if(ONL.started) return;
     ONL.started = true;
@@ -5809,7 +6083,7 @@ Promise.all(jobs).then(function(){
 
     if(mdef && mdef.hunt){
       /* 变物体躲猫猫 */
-      huntStart(G.playerChar || 'souyi', mapKey);
+      huntStart(onlMyChar(), mapKey);
       return;
     }
     if(modeKey === 'fps'){
@@ -5817,15 +6091,57 @@ Promise.all(jobs).then(function(){
       onlSayWait('3D 枪战的联机还没接上');
       return;
     }
-    /* 其余 2D 玩法：经典 / 速战 / 无限火力 / 一击必杀 / 车轮战 / 突变 */
-    G.startMatch(G.playerChar || 'souyi', 2, { mode: modeKey, map: mapKey });
+    /* 其余 2D 玩法：经典 / 速战 / 无限火力 / 一击必杀 / 突变 → 联机真人对打 */
+    onlFightStart(modeKey, mapKey);
+  }
+  /* ★ 2026-12-16 联机对打开局：对面 = 服务端名单里除我以外的那个真人 */
+  function onlFightStart(modeKey, mapKey){
+    var mp = (ONL.match && ONL.match.players) || [];
+    var meP = null, foeP = null, i, pp;
+    for(i = 0; i < mp.length; i++){
+      pp = mp[i];
+      if(!pp) continue;
+      if(String(pp.id) === String(ONL.meId)) meP = pp;
+      else if(!foeP) foeP = pp;
+    }
+    var myChar = onlMyChar();
+    if(!foeP){
+      /* 对面没进来 / 掉线了：别把人晾在空场，先按单机那样打，说清楚 */
+      G.startMatch(myChar, 2, { mode: modeKey, map: mapKey });
+      coinToastSay('对面掉线了，先按单机打');
+      return;
+    }
+    /* ★ 座位 0 是合法值，不能写 Number(x) || 1（会把 0 吃成 1 → 镜像算反） */
+    var mySeat = (meP && meP.seat != null && isFinite(Number(meP.seat))) ? Number(meP.seat) : 0;
+    var foeSeat = (foeP && foeP.seat != null && isFinite(Number(foeP.seat))) ? Number(foeP.seat) : 1;
+    G.startMatch(myChar, 2, {
+      mode: modeKey, map: mapKey,
+      onlineFoe: {
+        id: foeP.id, char: foeP.char || '', nick: foeP.nick || '对手', skin: foeP.skin || '',
+        hp: Number(foeP.hp) > 0 ? Number(foeP.hp) : 100,
+        right: mySeat > foeSeat
+      }
+    });
+  }
+  function onlFightRestart(){
+    if(!ONL.on || !ONL.match) return;
+    for(var i = 0; i < (ONL.match.players || []).length; i++){
+      var pp = ONL.match.players[i];
+      if(pp && Number(pp.hpMax) > 0) pp.hp = pp.hpMax;
+    }
+    onlFightStart(G.modeKey, G.mapKey);
   }
   /* 报到：连上 WS 就把「我进图了」告诉服务端，等人齐一起开。
      带上自己选的角色，别人才知道按哪个小人画我。 */
   function onlEnterMatch(){
     if(!ONL.on || !ONL.code) return;
     if(!ONLWS || ONLWS.readyState !== 1) return;
-    try { ONLWS.send(JSON.stringify({ t: 'enterMatch', code: ONL.code, mode: ONL.mode, key: G.playerChar || '' })); } catch(e){}
+    try {
+      var _ck = onlMyChar();
+      var _md = modeByKey(ONL.mode || 'hunt');
+      var _hp = Math.round(((CHARS[_ck] && CHARS[_ck].hpMax) || 100) * ((_md && _md.hpMul) || 1));
+      ONLWS.send(JSON.stringify({ t: 'enterMatch', code: ONL.code, mode: ONL.mode, key: _ck, hpMax: _hp }));
+    } catch(e){}
   }
 
   /* ---------- T02 位置同步：别人的位置 ---------- */
@@ -5871,6 +6187,49 @@ Promise.all(jobs).then(function(){
       if(!ok) delete ONL.remote[rid];
     }
   }
+  /* ---------- 联机对打：位置同步 + 出手 ----------
+     横版对打的世界坐标：座位靠左的站左边（x 小）、靠右的站右边。
+     每台设备上「自己」都画在左边，所以对面要按屏幕镜像一下（x → W-x，朝向取反）。 */
+  function onlSyncFight(dt){
+    if(!G.onlineFight || !G.oppId || !G.players || G.players.length < 2) return;
+    var rr = (ONL.remote && ONL.remote[G.oppId]) || null;
+    var b = G.players[1];
+    if(!rr || !b) return;
+    /* ★ 对打里 onlSmoothRemote 不跑（那只在躲猫猫里跑），所以取最新的目标点 rr.tx，
+       不能取 rr.x（那是最初出生点，永远不动 → 对面像钉在原地） */
+    var rrx = (rr.tx != null) ? rr.tx : rr.x;
+    rr.x = rrx;
+    var tx = G.onlRight ? (W - rrx) : rrx;
+    var tf = G.onlRight ? -rr.f : rr.f;
+    if(b.state !== 'ko'){
+      b.x += (tx - b.x) * 0.5;
+      if(Math.abs(tx - b.x) < 0.6) b.x = tx;
+      if(b.state !== 'attack' && tf) b.facing = tf;
+      if(!isFinite(b.hp) || Math.abs(b.hp - rr.hp) > 0.01) b.hp = rr.hp;
+      if(rr.hp <= 0 || !rr.a){
+        b.hp = 0; b.state = 'ko'; b.koT = 0; b.dead = true;
+        G.onKO(b);
+      }
+    }
+    b.y = GROUND; b.vy = 0;
+  }
+  /* 我出手碰到对面：伤害按角色/招式/模式倍率算好发给服务端，命不命中它说了算 */
+  function onlFightAttack(f, move){
+    if(!G.onlineFight || !G.oppId) return;
+    if(G.phase !== 'play') return;
+    var def = (f && (f.def || CHARS[f.key])) || {};
+    var base = (move === 'light') ? (def.lightDmg || 5)
+             : (move === 'heavy') ? (def.heavyDmg || 10)
+             : (def.ultDmg || 20);
+    var mul = (G.mode && G.mode.dmgMul) || 1;
+    var dmg = Math.round(base * mul * 10) / 10;
+    if(dmg < 1) dmg = 1;
+    var range = 110 * (def.rangeMul || 1) + 40;
+    try {
+      ONLWS.send(JSON.stringify({ t: 'attack', to: G.oppId, move: move || 'light', dmg: dmg, range: range }));
+    } catch(e){}
+  }
+
   /* 每帧把远端位置往目标点追一点，看起来才是「滑过去」而不是「跳过去」 */
   function onlSmoothRemote(dt){
     var k = 1 - Math.pow(0.00002, dt);
@@ -5880,9 +6239,48 @@ Promise.all(jobs).then(function(){
       r.y += (r.ty - r.y) * k;
     }
   }
+  /* 对局里有人用了道具（服务端扣完数量后广播出来）：
+     烟雾弹 → 在用的地方放一团烟（谁都看得见）；加速鞋 → 用的人 3 秒跑得快。 */
+  function onlItemUsed(m){
+    if(!m || !m.goodsId) return;
+    var mine = String(m.by) === String(ONL.meId);
+    if(mine && ONL.bag && ONL.bag.length){
+      /* 自己用的：仓库里的剩余数量按服务端报的改 */
+      var left = Number(m.left) || 0;
+      for(var i = 0; i < ONL.bag.length; i++){
+        if(ONL.bag[i] && ONL.bag[i].id === m.goodsId){ ONL.bag[i].count = left; break; }
+      }
+    }
+    if(G.scene === 'hunt' && HUNT.on && !HUNT.over){
+      if(m.goodsId === 'prop_smoke'){
+        HUNT.fx.push({ kind: 'smoke', x: (Number(m.x) || 0), y: (Number(m.y) || 0), t: 6.5, max: 6.5 });
+        if(mine){ HUNT.hint = '放了烟雾弹，6 秒后散'; HUNT.hintT = 1.6; }
+      } else if(m.goodsId === 'prop_speed'){
+        if(mine){ HUNT.speedT = 3; HUNT.hint = '加速鞋生效：3 秒内跑得更快'; HUNT.hintT = 1.6; }
+      }
+      try { SFX.sel(); } catch(e){}
+    }
+  }
+
   /* 服务端说「打中了」：按它给的数字扣血，本地不自己算。
      躲猫猫里没有血条，所以打到人只做提示；对战模式下血条会自动跟着变。 */
   function onlOnHit(m){
+    if(G.onlineFight && G.players && G.players.length >= 2){
+      var _meHit = String(m.to) === String(ONL.meId);
+      var _f = _meHit ? G.players[0] : G.players[1];
+      if(_f){
+        _f.hp = (typeof m.hp === 'number') ? m.hp : Math.max(0, _f.hp - (m.dmg || 0));
+        _f.flash = 1; _f.hurtShake = 1;
+        _f.vx = (_meHit ? 1 : -1) * 150;
+        if(_f.hp > 0 && _f.state !== 'ko'){ _f.state = 'hit'; _f.hitstun = 0.16; _f.blocking = false; }
+        G.addFloatText(_f.x, _f.y - 240, '-' + (m.dmg || 0), _meHit ? '#ff8fa3' : '#fff', 0.75);
+        G.spawnSparks(_f.x, _f.y - 160, '#ffe9a8', 12, 'hit');
+        G.hitstop = 0.045; G.shakeT = 0.14; G.shakeMag = 7;
+        try { SFX.punch(); } catch(e){}
+        if(_f.hp <= 0 && _f.state !== 'ko'){ _f.hp = 0; _f.state = 'ko'; _f.koT = 0; _f.dead = true; G.onKO(_f); }
+      }
+      return;
+    }
     if(String(m.to) === String(ONL.meId)){
       ONL.meHp = (typeof m.hp === 'number') ? m.hp : Math.max(0, ONL.meHp - (m.dmg || 0));
       if(typeof HUNT !== 'undefined' && HUNT.on){ HUNT.flashT = 0.45; }
@@ -5910,6 +6308,14 @@ Promise.all(jobs).then(function(){
   function onlPushMyPos(){
     if(!ONL.on || !ONL.started) return;
     if(!ONLWS || ONLWS.readyState !== 1) return;
+    /* 联机对打：每 100ms 报「我站哪、朝哪」（报世界坐标：座位靠左的站左边） */
+    if(G.scene === 'fight' && G.onlineFight && G.players && G.players[0]){
+      var fme = G.players[0];
+      var fwx = G.onlRight ? (W - fme.x) : fme.x;
+      var fwf = G.onlRight ? -fme.facing : fme.facing;
+      try { ONLWS.send(JSON.stringify({ t:'input', x: Math.round(fwx), y: Math.round(fme.y), f: fwf })); } catch(e){}
+      return;
+    }
     if(G.scene !== 'hunt' || !HUNT.on || HUNT.over) return;
     try {
       ONLWS.send(JSON.stringify({
@@ -5982,6 +6388,7 @@ Promise.all(jobs).then(function(){
         ONLCOINS = m.user.coins || 0;
         ONL.meId = m.user.id || '';
         if(typeof m.user.credit === 'number') ONL.credit = m.user.credit;
+        if(m.user.equip) ONL.equip = { char: m.user.equip.char || '', skin: m.user.equip.skin || '' };
         onlBadgePaint();
         coinPaint();
       } else if(m.t === 'credit'){
@@ -5991,6 +6398,13 @@ Promise.all(jobs).then(function(){
           ONL.credit = m.credit;
           if(m.credit < _cb) coinToastSay('信誉分 ' + m.credit + '（' + (m.credit - _cb) + '）');
         }
+      } else if(m.t === 'bag/list'){
+        ONL.bag = m.list || [];
+        if(m.equip) ONL.equip = { char: m.equip.char || '', skin: m.equip.skin || '' };
+      } else if(m.t === 'item/used'){
+        onlItemUsed(m);
+      } else if(m.t === 'item/none'){
+        coinToastSay(m.msg || '仓库里没有这个道具了，去商城买');
       } else if(m.t === 'hunt/quitOk'){
         /* 服务端认了这次弃赛，才真的走人 */
         if(typeof m.credit === 'number') ONL.credit = m.credit;
@@ -6008,6 +6422,11 @@ Promise.all(jobs).then(function(){
       } else if(m.t === 'matchStart' && m.match){
         ONL.match = m.match;
         ONL.total = Math.max(ONL.total, m.match.players.length);
+        ONL.skins = {};
+        for(var _si = 0; _si < (m.match.players || []).length; _si++){
+          var _sp0 = m.match.players[_si];
+          if(_sp0 && _sp0.id != null) ONL.skins[String(_sp0.id)] = _sp0.skin || '';
+        }
         onlBeginMatch();
       } else if(m.t === 'snapshot' && m.p){
         /* 服务端每 50ms 发一次所有人的位置。别人的位置以这个为准，
@@ -6017,12 +6436,33 @@ Promise.all(jobs).then(function(){
         /* 谁打了谁、掉多少血 —— 完全按服务端说的来，本地不自己算 */
         onlOnHit(m);
       } else if(m.t === 'down'){
+        if(G.onlineFight && G.players && G.players.length >= 2){
+          var _li = (String(m.id) === String(ONL.meId)) ? 0 : 1;
+          var _lf = G.players[_li];
+          if(_lf && _lf.state !== 'ko'){
+            _lf.hp = 0; _lf.state = 'ko'; _lf.koT = 0; _lf.dead = true;
+            _lf.vx = (_li === 0 ? -1 : 1) * 160;
+            G.onKO(_lf);
+          }
+          return;
+        }
         /* 有人倒下了 */
         if(String(m.id) === String(ONL.meId)){ onlMeDown(); }
         else {
           var rr = ONL.remote[String(m.id)];
           if(rr){ rr.a = false; rr.hp = 0; }
         }
+      } else if(m.t === 'atk'){
+        /* 对面出手了：本地把对面的动作演出来（命中另有 hit 消息） */
+        if(G.onlineFight && G.players && G.players[1] && String(m.by) === String(G.oppId)){
+          var _rb = G.players[1];
+          if(_rb.state !== 'ko' && _rb.state !== 'hit'){
+            var _mv = (m.move === 'heavy' || m.move === 'ult') ? m.move : 'light';
+            _rb.state = 'attack'; _rb.move = _mv; _rb.moveT = 0; _rb.hitDone = true;
+          }
+        }
+      } else if(m.t === 'fight/restart'){
+        onlFightRestart();
       } else if(m.t === 'miss'){
         /* 自己打空了 —— 只做手感反馈，不改任何数据 */
         if(G.scene === 'hunt'){ HUNT.hint = '打空了'; HUNT.hintT = 0.6; }
@@ -6338,7 +6778,7 @@ Promise.all(jobs).then(function(){
     }
     mk += '</div>';
   }
-  mk += '<div id="morphBtn">变身</div><div id="scanBtn">扫描</div>';
+  mk += '<div id="morphBtn">变身</div><div id="scanBtn">扫描</div><div id="catchBtn">抓</div><div id="itemBtn">道具</div>';
   mk += '<div id="pauseBtn">II</div>';
   pad.innerHTML = mk;
   wrap.appendChild(pad);
@@ -6350,6 +6790,8 @@ Promise.all(jobs).then(function(){
   var pauseBtn = pad.querySelector('#pauseBtn');
   var morphBtn = pad.querySelector('#morphBtn');
   var scanBtn  = pad.querySelector('#scanBtn');
+  var catchBtn = pad.querySelector('#catchBtn');
+  var itemBtn = pad.querySelector('#itemBtn');
 
   function mkOwner(id){
     /* downKey 只给躲猫猫用：对打里摇杆没有「下」，俯视躲猫猫要能往下走 */
@@ -6508,6 +6950,30 @@ Promise.all(jobs).then(function(){
             continue;
           }
         }
+        if(catchBtn && HUNT.role === 'seeker' && catchBtn.style.display !== 'none'){
+          var cr2 = relRect(catchBtn);
+          var cdx = p.x - (cr2.x + cr2.w / 2), cdy = p.y - (cr2.y + cr2.h / 2);
+          if(cdx * cdx + cdy * cdy <= Math.pow(cr2.w * 0.62, 2)){
+            catchBtn.classList.add('down');
+            setTimeout(function(){ catchBtn.classList.remove('down'); }, 140);
+            huntTryCatch();
+            handled = true;
+            e.preventDefault();
+            continue;
+          }
+        }
+        if(itemBtn){
+          var ir2 = relRect(itemBtn);
+          var idx2 = p.x - (ir2.x + ir2.w / 2), idy2 = p.y - (ir2.y + ir2.h / 2);
+          if(idx2 * idx2 + idy2 * idy2 <= Math.pow(ir2.w * 0.62, 2)){
+            itemBtn.classList.add('down');
+            setTimeout(function(){ itemBtn.classList.remove('down'); }, 140);
+            huntItemMenuToggle();
+            handled = true;
+            e.preventDefault();
+            continue;
+          }
+        }
       }
 
       var o = ownerOfPoint(p);
@@ -6621,6 +7087,7 @@ Promise.all(jobs).then(function(){
     setCls(pad, 'on', f || isHunt());
     setCls(pad, 'hunt', isHunt());
     setCls(pad, 'seeker', isHunt() && HUNT.role === 'seeker');
+    setCls(catchBtn, 'near', isHunt() && HUNT.role === 'seeker' && !!HUNT.nearId);
     setCls(pad, 'duo', G.modeKey === 'duo');
     setCls(pad, 'solo', G.modeKey !== 'duo');
     setCls(pad, 'desk', !isTouch);

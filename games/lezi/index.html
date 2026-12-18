@@ -1,4 +1,10 @@
 <!DOCTYPE html>
+<!-- ============================================================
+     乐子大乱斗 · 唯一正确的主文件
+     版本：2026-12-13 12:40  ·  改动：T24 变身卡死修复 + 乐乐币真图
+     怎么认：这个文件现在是 60 万字节以上（约 606KB）；
+             同目录下的 index.html.bak_e / .bak_f 是旧备份，别开错。
+     ============================================================ -->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -125,6 +131,52 @@
                0 .72vh 0 #0a0a12;
     transition:transform .07s ease-out,filter .1s;}
   #morphBtn.down{transform:translateY(.55vh) scale(.93);filter:brightness(.82);}
+
+  /* 抓捕者的第二个键「扫描」：摆在变身键正上方，小一号 */
+  #scanBtn{position:absolute;right:calc(var(--u) * 6);bottom:calc(var(--u) * 26.5);
+    width:calc(var(--u) * 13);height:calc(var(--u) * 13);
+    min-width:64px;min-height:64px;max-width:92px;max-height:92px;
+    border-radius:50%;display:none;align-items:center;justify-content:center;
+    font-size:calc(var(--u) * 3.8);font-weight:900;color:#0a0a12;letter-spacing:.06vh;
+    background:#ffd23f;border:.5vh solid #0a0a12;
+    box-shadow:inset 0 .6vh 0 rgba(255,255,255,.44),
+               inset 0 -.7vh 0 rgba(0,0,0,.30),
+               0 .6vh 0 #0a0a12;
+    transition:transform .07s ease-out,filter .1s;}
+  #scanBtn.down{transform:translateY(.4vh) scale(.93);filter:brightness(.82);}
+  #pad.hunt.seeker #scanBtn{display:flex;}
+  #pad.hunt.seeker #morphBtn{background:#4fd8ff;}
+
+  /* 抓捕者的「抓」键（手指点它 = 按 E）：平时暗红，走到人跟前才亮成鲜红 */
+  #catchBtn{position:absolute;right:calc(var(--u) * 6);bottom:calc(var(--u) * 40.5);
+    width:calc(var(--u) * 13);height:calc(var(--u) * 13);
+    min-width:64px;min-height:64px;max-width:92px;max-height:92px;
+    border-radius:50%;display:none;align-items:center;justify-content:center;
+    font-size:calc(var(--u) * 3.8);font-weight:900;color:#fff;letter-spacing:.06vh;
+    background:#8c2b40;border:.5vh solid #0a0a12;
+    box-shadow:inset 0 .6vh 0 rgba(255,255,255,.30),
+               inset 0 -.7vh 0 rgba(0,0,0,.30),
+               0 .6vh 0 #0a0a12;
+    transition:transform .07s ease-out,filter .1s;}
+  #catchBtn.near{background:#ff4d6d;box-shadow:inset 0 .6vh 0 rgba(255,255,255,.42),
+               inset 0 -.7vh 0 rgba(0,0,0,.30),
+               0 0 0 .6vh #ffd23f,0 .6vh 0 #0a0a12;}
+  #catchBtn.down{transform:translateY(.4vh) scale(.93);filter:brightness(.82);}
+  #pad.hunt.seeker #catchBtn{display:flex;}
+
+  /* 对局道具键（烟雾弹 / 加速鞋）：躲猫猫里谁都能点，点开选一个用 */
+  #itemBtn{position:absolute;right:calc(var(--u) * 21);bottom:calc(var(--u) * 7);
+    width:calc(var(--u) * 12);height:calc(var(--u) * 12);
+    min-width:58px;min-height:58px;max-width:86px;max-height:86px;
+    border-radius:50%;display:none;align-items:center;justify-content:center;
+    font-size:calc(var(--u) * 3.3);font-weight:900;color:#1a1408;letter-spacing:.06vh;
+    background:#ffd23f;border:.5vh solid #0a0a12;
+    box-shadow:inset 0 .6vh 0 rgba(255,255,255,.44),
+               inset 0 -.7vh 0 rgba(0,0,0,.30),
+               0 .6vh 0 #0a0a12;
+    transition:transform .07s ease-out,filter .1s;}
+  #itemBtn.down{transform:translateY(.4vh) scale(.93);filter:brightness(.82);}
+  #pad.hunt #itemBtn{display:flex;}
 
   /* 桌面预览：手柄半透明，不抢画面 */
   #pad.desk .stick,#pad.desk .mb,#pad.desk #pauseBtn{opacity:.55;}
@@ -295,6 +347,69 @@
     border:calc(var(--u) * .35) solid rgba(74,222,94,.62);
     font-size:calc(var(--u) * 1.85);letter-spacing:.05vh;pointer-events:none;}
   #onlineBadge b{color:#4ade5e;font-size:calc(var(--u) * 2.15);letter-spacing:.15vh;}
+  /* 联机局里的「回大厅」：贴在联机角标下面，随时能走 */
+  #onlBack{position:fixed;z-index:61;left:calc(var(--u) * 2.2);top:calc(var(--u) * 9.8);
+    display:none;align-items:center;justify-content:center;min-height:32px;
+    padding:calc(var(--u) * 1.0) calc(var(--u) * 1.6);border:0;cursor:pointer;
+    background:rgba(22,22,34,.92);color:#eaeaf2;
+    font:800 calc(var(--u) * 1.85)/1 var(--font);letter-spacing:1px;
+    box-shadow:0 0 0 2px #0a0a12,inset 0 0 0 1px rgba(255,255,255,.1);}
+  #onlBack:active{transform:translateY(2px);}
+
+  /* ---------- 进对局前的「准备」界面 ----------
+     从联机房间点开始之后，不是一头扎进对局，而是先停在这儿：
+     看清楚「玩什么、哪张图、几号房」，点「我准备好了」才真的开局。
+     层级 205：压过启动页(200)和金币条(201)，但压不过竖屏遮罩(300)和公告(320)。 */
+  #onlReady{position:fixed;inset:0;z-index:205;display:none;
+    align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 42%,rgba(18,22,38,.92),rgba(5,4,10,.97));
+    font-weight:800;color:#e8f0ff;}
+  #onlReady.on{display:flex}
+  #onlReady .rdBox{min-width:min(84vw,300px);max-width:min(88vw,520px);
+    padding:calc(var(--u) * 3.4) calc(var(--u) * 4);text-align:center;
+    background:rgba(10,10,18,.94);border:calc(var(--u) * .34) solid rgba(79,216,255,.55);
+    box-shadow:0 0 calc(var(--u) * 3) rgba(79,216,255,.16);}
+  #onlReady h3{margin:0 0 calc(var(--u) * .8);font-size:calc(var(--u) * 3.4);
+    letter-spacing:.2vh;color:#4fd8ff;}
+  #onlReady .rdSub{margin:0 0 calc(var(--u) * 2.4);font-size:calc(var(--u) * 1.9);
+    color:#8fa4c4;letter-spacing:.1vh;}
+  #onlReady .rdMeta{display:flex;gap:calc(var(--u) * 2);justify-content:center;
+    margin:0 0 calc(var(--u) * 2.8);font-size:calc(var(--u) * 2);color:#c8d8f0;}
+  #onlReady .rdMeta b{color:#ffd23f}
+  #onlReady button{font-family:inherit;font-weight:900;font-size:calc(var(--u) * 2.2);
+    letter-spacing:.3vh;padding:calc(var(--u) * 1.6) calc(var(--u) * 3.2);
+    min-height:46px;min-width:44px;cursor:pointer;color:#08131a;background:#4fd8ff;
+    border:0;box-shadow:0 calc(var(--u) * .5) 0 #1f7f9e;}
+  #onlReady button:active{transform:translateY(calc(var(--u) * .3));
+    box-shadow:0 calc(var(--u) * .2) 0 #1f7f9e;}
+
+  /* ---------- 进对局时「等对方」的提示条 ----------
+     层级 201：要压过启动页(200)，但不能压过竖屏遮罩(300)和公告(320) */
+  #onlWait{position:fixed;left:50%;top:16%;transform:translateX(-50%);
+    z-index:201;display:none;padding:calc(var(--u) * 1.2) calc(var(--u) * 3);
+    background:rgba(10,10,18,.9);color:#ffd23f;text-align:center;
+    border:calc(var(--u) * .35) solid rgba(255,210,63,.55);border-radius:calc(var(--u) * 1.4);
+    font-weight:800;font-size:calc(var(--u) * 2.3);letter-spacing:.08vh;pointer-events:none;}
+
+  /* ---------- 金币（登录状态下右上角一直挂着） ---------- */
+  #coinPill{position:fixed;z-index:201;right:calc(var(--u) * 2.2);top:calc(var(--u) * 2.2);
+    display:none;align-items:center;gap:calc(var(--u) * .9);
+    padding:calc(var(--u) * .8) calc(var(--u) * 1.7);
+    background:rgba(10,10,18,.78);color:#ffd23f;
+    border:calc(var(--u) * .35) solid rgba(255,210,63,.6);
+    font-weight:800;font-size:calc(var(--u) * 2.1);letter-spacing:.1vh;pointer-events:none;}
+  /* 乐乐币图标：换成真图 coin.png，不再是纯色小圆点 */
+  #coinPill i{width:calc(var(--u) * 3.2);height:calc(var(--u) * 3.2);
+    min-width:19px;min-height:19px;border-radius:0;
+    background:url(coin.png?v=1) center/contain no-repeat;
+    filter:drop-shadow(0 0 calc(var(--u) * .7) rgba(255,210,63,.5));}
+  /* 充值到账的飘字 */
+  #coinToast{position:fixed;z-index:202;left:50%;top:20%;transform:translateX(-50%);
+    display:none;padding:calc(var(--u) * 1.1) calc(var(--u) * 2.6);
+    background:rgba(10,10,18,.92);color:#ffd23f;
+    border:calc(var(--u) * .4) solid #ffd23f;font-weight:800;
+    font-size:calc(var(--u) * 2.5);letter-spacing:.1vh;white-space:nowrap;
+    box-shadow:0 calc(var(--u) * .6) 0 rgba(0,0,0,.55);pointer-events:none;}
 
 </style>
 </head>
@@ -361,7 +476,6 @@ var BULLETIN = {
   version: 'v1.1',
 
   items: [
-    { tag: '新', text: '3D 枪战开场大幅提速：低配电脑点开就能进，不用再干等模型下载。' },
     { tag: '优', text: '联机大厅支持 2~8 人组队，4 位房间号可以一键复制、一键拉人。' },
     { tag: '修', text: '修掉了手机横屏时登录按钮被挤出屏幕、点不到的问题。' }
   ],
@@ -917,6 +1031,15 @@ var CHARS = {
   }
 };
 var CHAR_KEYS = ['souyi','zyg','huxiaomei','lanjingling','doubao','changchengpao','xiaoshouzi','mayi'];
+/* ★ 商城 4 个角色 → 实际用哪个人物贴图（现在只有这 8 个有图，就按特点挑最像的）：
+   忍者跑得快 → 小瘦子（全场最快）；机器人皮厚 → 长城炮（血最厚）；
+   橘猫个头小 → 蚂蚁；熊猫体型大 → 蓝精灵（个头最大）。 */
+var EQUIP_CHAR_MAP = {
+  role_ninja: 'xiaoshouzi',
+  role_robot: 'changchengpao',
+  role_cat:   'mayi',
+  role_panda: 'lanjingling'
+};
 
 /* ---------------- 难度 ---------------- */
 var DIFFS = [
@@ -955,10 +1078,7 @@ var MODES = [
     rounds:2, time:60, dmgMul:1, hpMul:1, energyMul:1, mutate:true, kind:'2d' },
   { key:'hunt', name:'变物体躲猫猫', en:'PROP HUNT', tag:'潜行', color:'#3ddc84',
     desc:'变成场景里的纸箱椅子盆栽，骗过打手电的猎手，撑满 60 秒。',
-    rounds:1, time:60, dmgMul:1, hpMul:1, energyMul:1, hunt:true, kind:'2d' },
-  { key:'fps',  name:'3D 枪战', en:'3D DEATHMATCH', tag:'3D', color:'#ff4d6d',
-    desc:'第一人称视角，随机生成的立体地图，捡枪、找人、开枪（新页面打开）。',
-    rounds:1, time:180, dmgMul:1, hpMul:1, energyMul:1, fps:true, kind:'3d' }
+    rounds:1, time:60, dmgMul:1, hpMul:1, energyMul:1, hunt:true, kind:'2d' }
 ];
 function modeByKey(k){
   for(var i=0;i<MODES.length;i++){ if(MODES[i].key === k) return MODES[i]; }
@@ -1224,7 +1344,8 @@ Fighter.prototype.update = function(dt, foe){
     return;
   }
 
-  if(this.isAI){ this.updateAI(dt, foe); }
+  if(this.isRemote){ /* 联机对面：位置/朝向/血量全听服务端快照（见 onlSyncFight） */ }
+  else if(this.isAI){ this.updateAI(dt, foe); }
   else { this.updatePlayer(dt, foe); }
 
   if(this.state === 'walk' || this.state === 'jump'){ this.x += this.vx*dt; }
@@ -1367,6 +1488,8 @@ Fighter.prototype.checkHit = function(foe, m){
   var by0 = foe.y - 230, by1 = foe.y;
   if(ax1 > bx0 && ax0 < bx1 && ay1 > by0 && ay0 < by1){
     this.hitDone = true;
+    if(this.isRemote) return;                 /* 对面出手以服务端为准，本地只演动画 */
+    if(G.onlineFight && G.oppId){ onlFightAttack(this, this.move); return; }
     G.resolveHit(this, foe, this.move);
   }
 };
@@ -1441,6 +1564,8 @@ var G = {
   zoomXT:640,
   zoomYT:360,
   statsSaved:false,
+  /* ★ 2026-12-16 联机对打：对手是活人（对面座位），不是本地 AI */
+  onlineFight:false, oppId:'', onlRight:false, onlineFoeName:'',
   startCinematic:function(f){
     this.cine = { active:true, t:0, dur:0.62, char:f.def, side:(f.side==='left'?'left':'right'), text:f.def.ultLine };
     this.flashT = 0.12; this.flashColor = f.def.c1;
@@ -1627,21 +1752,39 @@ var G = {
       }
     }
 
+    /* ★ 2026-12-16 联机对打：opts.onlineFoe = { id, char, nick, hp, right }
+       —— 对面是同一房间里的活人，位置/血量由服务端快照和 hit 消息驱动，不跑 AI、不读本地键盘。 */
+    this.onlineFight = !!opts.onlineFoe;
+    this.oppId = opts.onlineFoe ? String(opts.onlineFoe.id) : '';
+    this.onlineFoeName = opts.onlineFoe ? (opts.onlineFoe.nick || '对手') : '';
+    this.onlRight = !!(opts.onlineFoe && opts.onlineFoe.right);
+
     var foeKey;
-    if(this.mode.duo && opts.p2){ foeKey = opts.p2; }
+    if(opts.onlineFoe){
+      foeKey = (opts.onlineFoe.char && CHARS[opts.onlineFoe.char]) ? opts.onlineFoe.char : pick(others);
+    } else if(this.mode.duo && opts.p2){ foeKey = opts.p2; }
     else if(this.mode.gauntlet){ foeKey = this.gauntQueue[0]; }
     else { foeKey = pick(others); }
     this.foeChar = foeKey;
 
     this.players = [
       new Fighter(playerChar, false, 'left', this.duo ? 'duo1' : 'solo'),
-      new Fighter(foeKey, !this.duo, 'right', this.duo ? 'duo2' : 'solo')
+      new Fighter(foeKey, !this.duo && !opts.onlineFoe, 'right', this.duo ? 'duo2' : 'solo')
     ];
+    if(opts.onlineFoe){
+      this.players[1].isRemote = true;        /* 由服务端快照驱动 */
+      this.players[1].nick = opts.onlineFoe.nick || '';
+    }
     this.round = 1;
     this.wins = [0,0];
     this.roundLog = [];
     this.scene = 'fight';
     this.resetRound();
+    if(opts.onlineFoe && G.players && G.players[1] && Number(opts.onlineFoe.hp) > 0){
+      /* 对面开局血量按服务端名单来（同一局两边看到的是同一个数） */
+      G.players[1].hp = Number(opts.onlineFoe.hp);
+      G.players[1].hpGhost = Number(opts.onlineFoe.hp);
+    }
     MUT.reset();
     if(this.mode.mutate) MUT.roll();
   }
@@ -1690,6 +1833,10 @@ var selPage = 0;
 
 function onBtn(id){
   SFX.sel();
+  /* 道具菜单开着：除了菜单里的按钮，点哪都先算「关掉菜单」 */
+  if(typeof HUNT !== 'undefined' && HUNT.on && HUNT.itemMenu && id.indexOf('hunt_item') !== 0){
+    HUNT.itemMenu = false; return;
+  }
   if(typeof BGM !== 'undefined' && !BGM.on) BGM.start(0.16);
 
   /* 主界面 */
@@ -1702,7 +1849,6 @@ function onBtn(id){
   else if(id.indexOf('mode_') === 0){
     var mi = parseInt(id.split('_')[1],10);
     G.mode = MODES[mi]; G.modeKey = G.mode.key;
-    if(G.mode.fps){ location.href = '3d.html'; return; }
     /* 躲猫猫有自己的大厅：进去挑地图就能玩，角色在大厅里换 */
     if(G.mode.hunt){ G.scene = 'huntpick'; huntPickIdx = 0; return; }
     G.scene = 'title';
@@ -1750,15 +1896,31 @@ function onBtn(id){
     /* 躲猫猫是「大厅 → 换角色」进来的，返回要回大厅，不能掉到主菜单 */
     G.scene = (G.modeKey === 'hunt') ? 'huntpick' : 'title';
   }
+  else if(id === 'back_lobby'){ onlBackToLobby(); }
   else if(id === 'back_select'){ G.scene = 'select'; G.duoPick = []; }
-  else if(id === 'rematch'){ G.startMatch(G.playerChar, G.diffIdx, { p2:G.p2Char }); }
+  else if(id === 'rematch'){
+    if(G.onlineFight && typeof ONL !== 'undefined' && ONL.on){
+      try { if(ONLWS && ONLWS.readyState === 1) ONLWS.send(JSON.stringify({ t: 'fight/restart' })); } catch(e){}
+      G.paused = false;
+      return;
+    }
+    G.startMatch(G.playerChar, G.diffIdx, { p2:G.p2Char });
+  }
   else if(id === 'change_char'){ G.scene = 'select'; G.duoPick = []; }
   else if(id === 'resume'){ G.paused = false; }
   else if(id === 'quit_match'){ G.paused = false; G.scene = 'title'; }
   else if(id === 'mute'){ AUDIO.setMute(!AUDIO.muted); }
   /* 躲猫猫 */
   else if(id === 'hunt_morph'){ huntToggleMorph(); }
+  else if(id === 'hunt_dash'){ huntDash(); }
+  else if(id === 'hunt_scan'){ huntScan(); }
   else if(id === 'hunt_quit'){ huntExit(); }
+  else if(id === 'hunt_item'){ huntItemMenuToggle(); }
+  else if(id === 'hunt_item_smoke'){ huntUseItem('prop_smoke'); }
+  else if(id === 'hunt_item_speed'){ huntUseItem('prop_speed'); }
+  else if(id === 'hunt_item_close'){ HUNT.itemMenu = false; }
+  else if(id === 'hunt_ask_no'){ HUNT.askQuit = false; }
+  else if(id === 'hunt_ask_yes'){ huntQuitConfirm(); }
   else if(id === 'hunt_again'){ huntStart(HUNT.key, HUNT.mapKey); }
   else if(id === 'hunt_back'){ huntExit(); }
   /* 躲猫猫地图选择 */
@@ -1818,7 +1980,11 @@ function update(dt){
     G.koT += dt;
     for(var m=0;m<G.players.length;m++){ G.players[m].update(dt, G.players[1-m]); }
     if(G.koT > 1.7){
-      if(G.mode.gauntlet){
+      if(G.onlineFight){
+        /* 联机对打：一方倒地就分胜负，打完回大厅（没有下一回合、也没有再打一场） */
+        G.phase = 'over'; G.overT = 0; G.inputEnabled = false;
+        if(G.wins[0] > G.wins[1]) SFX.win(); else SFX.lose();
+      } else if(G.mode.gauntlet){
         if(G.players[0].dead){
           G.phase = 'over'; G.overT = 0; G.inputEnabled = false; SFX.lose();
         } else if(G.gauntIdx >= G.gauntQueue.length){
@@ -1867,8 +2033,11 @@ function update(dt){
   a.update(dt*d0, b);
   b.update(dt*d1, a);
 
+  /* 联机对打：对面位置 / 朝向 / 血量按服务端快照摆 */
+  if(G.onlineFight) onlSyncFight(dt);
+
   var dx = b.x - a.x, minD = 78;
-  if(Math.abs(dx) < minD && a.state !== 'ko' && b.state !== 'ko'){
+  if(!G.onlineFight && Math.abs(dx) < minD && a.state !== 'ko' && b.state !== 'ko'){
     var push = (minD - Math.abs(dx)) * 0.5;
     var s = dx >= 0 ? 1 : -1;
     a.x -= push*s; b.x += push*s;
@@ -3451,20 +3620,32 @@ var HPROP = {};
 var HPROP_KEYS = [];
 
 var HUNT = {
-  on:false, t:0, dur:60,
+  on:false, t:0, dur:300,            /* 一局 5 分钟（用户 2026-12-17 定；之前 10 分钟） */
   mapKey:'city', mapDef:null,
   px:0, py:0, vx:0, vy:0, face:0,
   key:'souyi',
   morph:'', morphT:0, morphedId:-1,
-  sus:0, lives:3, inv:0,
+  sus:0, lives:1, livesMax:1, inv:0, /* 一局只能被抓一次：抓一次就淘汰，没有第二条命 */
+  elim:false, elimBanner:0,          /* 已被淘汰（在淘汰区里走）· 被抓大字提示还剩几秒 */
   caught:0, over:false, win:false, overT:0,
+  askQuit:false, quitSent:false,
   props:[], hunter:null,
   hint:'', hintT:0, flashT:0,
+  /* ★ 抓捕者技能（纯客户端表现，位置照样以自己上报的为准，服务端判定不变） */
+  dashT:0, dashCd:0, scanT:0, scanCd:0, scanX:0, scanY:0, markIds:{},
+  hitLog:{}, seekerScore:0,
+  itemMenu:false, speedT:0, fx:[],
   camX:0, camY:0,
   g:null
 };
 
 var BLK = 18, RD = 3;
+/* ★ 2026-12-17 淘汰区：地图最下面那条马路（第 63~65 行、第 3~20 列）。
+   这一条只有路，没有房子也没有物件，保证能站、能走、不会卡住。 */
+var HZONE = { c0: 3, r0: 63, c1: 21, r1: 66 };
+function huntZoneRect(){
+  return { x0: HZONE.c0*KT, y0: HZONE.r0*KT, x1: HZONE.c1*KT, y1: HZONE.r1*KT };
+}
 var GW = RD + 4*(BLK+RD);      /* 87 */
 var GH = RD + 3*(BLK+RD);      /* 66 */
 
@@ -3555,7 +3736,7 @@ function huntBuildMap(mapKey){
 
       /* 农场的作物垄：规整排列，视觉上像田 */
       if(def.fields){
-        for(r=oy2+12; r<oy2+18; r+=2){
+        for(r=oy2+8; r<oy2+18; r+=2){
           for(c=ox2+2; c<ox2+17; c+=2){
             var ct2 = def.crops[(bx + by + c + r) % def.crops.length];
             placeProp({ kind:'crop', name:'作物', tiles:[ct2], w:1, h:1, solid:0 }, c, r);
@@ -3563,10 +3744,13 @@ function huntBuildMap(mapKey){
         }
       }
 
-      var want = (def.layout === 'room') ? 9 : 10;
+      /* ★ 物件翻倍：以前每个街区不到 10 个，跑起来像空城，躲的人没地方藏。
+         现在 double —— 但只落在街区内部（ox2+1 起），街区贴路那一圈永远留空，
+         所以任何街区都进得去，不会把路堵死。 */
+      var want = (def.layout === 'room') ? 18 : 20;
       for(var n=0; n<want; n++){
         var pd = def.props[Math.floor(Math.random()*def.props.length)];
-        for(var tryN=0; tryN<28; tryN++){
+        for(var tryN=0; tryN<44; tryN++){
           var pc = ox2 + 1 + Math.floor(Math.random()*(BLK-2-pd.w));
           var pr = oy2 + 1 + Math.floor(Math.random()*(BLK-2-pd.h));
           if(placeProp(pd, pc, pr)) break;
@@ -3606,12 +3790,30 @@ function huntWalkable(c, r){
 
 /* ---------------- 开局 ---------------- */
 function huntStart(charKey, mapKey){
+  /* ★ 商城装上的角色：进躲猫猫就用那个小人（没装就还是自己选的那个） */
+  if(typeof ONL !== 'undefined' && ONL.on && ONL.equip && ONL.equip.char && EQUIP_CHAR_MAP[ONL.equip.char]){
+    charKey = EQUIP_CHAR_MAP[ONL.equip.char];
+  }
   HUNT.on = true;
-  HUNT.t = 0; HUNT.dur = 60;
+  HUNT.t = 0;
+  /* 一局 5 分钟：联机时以服务端给的 durMs 为准，单机就用默认 300 秒 */
+  HUNT.dur = 300;
+  if(typeof ONL !== 'undefined' && ONL.on && ONL.match && ONL.match.durMs)
+    HUNT.dur = Math.max(60, Math.round(ONL.match.durMs / 1000));
+  /* ★ 2026-12-17 用户：每个玩家不能长得一样。服务端开局给每个人分了不重复的角色，
+     自己也得按名单里的那个角色来，不然我屏幕上的我和别人看到的我不是同一个小人。 */
+  if(typeof ONL !== 'undefined' && ONL.on && ONL.match && ONL.match.players){
+    for(var _ci=0;_ci<ONL.match.players.length;_ci++){
+      var _cp = ONL.match.players[_ci];
+      if(_cp && String(_cp.id) === String(ONL.meId) && _cp.char && KCHARS[_cp.char]) charKey = _cp.char;
+    }
+  }
   HUNT.key = charKey;
   HUNT.morph = ''; HUNT.morphT = 0; HUNT.morphedId = -1;
-  HUNT.sus = 0; HUNT.lives = 3; HUNT.inv = 0;
+  HUNT.sus = 0; HUNT.lives = HUNT.livesMax; HUNT.inv = 0;
+  HUNT.elim = false; HUNT.elimBanner = 0;
   HUNT.caught = 0; HUNT.over = false; HUNT.win = false; HUNT.overT = 0;
+  HUNT.askQuit = false; HUNT.quitSent = false;
   HUNT.flashT = 0; HUNT.hintT = 4.4;
   HUNT.hint = TOUCH ? '左摇杆走 · 贴到物件旁点「变身」'
                     : 'WASD 走 · 贴到物件旁按 E 变身（手机点「变身」）';
@@ -3633,19 +3835,90 @@ function huntStart(charKey, mapKey){
   var others = CHAR_KEYS.filter(function(kk){ return kk !== charKey; });
   var hk = others[Math.floor(Math.random()*others.length)];
   var hx0 = (RD + 3*(BLK+RD) + 9)*KT, hy0 = (RD + 2*(BLK+RD) + 9)*KT;
-  HUNT.hunter = { key:hk, x:hx0, y:hy0, face:0, state:'patrol', tx:0, ty:0, scan:0, daze:0 };
-  guard = 0;
-  while(!huntCanStand(HUNT.hunter.x, HUNT.hunter.y, 6) && guard++ < 500){
-    HUNT.hunter.x -= KT;
-    if(HUNT.hunter.x < 60){ HUNT.hunter.x = hx0; HUNT.hunter.y -= KT; }
+
+  /* ---- 谁是抓捕者 ----
+     联机：由服务端 match.seekerId 指定（每局随机一个真人）；
+     单机：还是本地随机一个角色，跑那套巡逻 AI。 */
+  HUNT.seekerId = '';
+  HUNT.role = 'hider';
+  HUNT.netSeeker = false;
+  HUNT.caughtIds = {};
+  HUNT.catchCd = 0;
+  HUNT.nearId = null; HUNT.nearNick = '';
+  HUNT.dashT = 0; HUNT.dashCd = 0;
+  HUNT.scanT = 0; HUNT.scanCd = 0;
+  HUNT.markIds = {}; HUNT.hitLog = {}; HUNT.seekerScore = 0;
+  HUNT.itemMenu = false; HUNT.speedT = 0; HUNT.fx = [];
+  if(typeof ONL !== 'undefined' && ONL.on && ONL.match){
+    HUNT.seekerId = String(ONL.match.seekerId || '');
+    HUNT.netSeeker = !!HUNT.seekerId;
+    if(HUNT.seekerId && String(ONL.meId) === HUNT.seekerId) HUNT.role = 'seeker';
+    /* 抓捕者用的那个角色，别人屏幕上要画对 */
+    for(var _pi=0;_pi<(ONL.match.players||[]).length;_pi++){
+      var _mp = ONL.match.players[_pi];
+      if(String(_mp.id) === HUNT.seekerId && _mp.char) hk = _mp.char;
+    }
   }
-  huntNextPatrol();
+
+  if(HUNT.role === 'seeker'){
+    /* 我是抓捕者：这个角色就是我，输入直接驱它，不再跑 AI。
+       出生点必须跟躲的人分开 —— 原来两拨人都刷在同一个格子上，
+       一开局就贴脸，躲的人还没动就被抓掉一条命。 */
+    HUNT.px = hx0; HUNT.py = hy0;
+    guard = 0;
+    while(!huntCanStand(HUNT.px, HUNT.py, 6) && guard++ < 500){
+      HUNT.px -= KT;
+      if(HUNT.px < 60){ HUNT.px = hx0; HUNT.py -= KT; }
+    }
+    HUNT.vx = 0; HUNT.vy = 0;
+    HUNT.hunter = { key:charKey, x:HUNT.px, y:HUNT.py, face:0, state:'player', tx:0, ty:0, scan:0, daze:0 };
+    HUNT.catchCd = 1.5;                    /* 开局 1.5 秒不许抓，给躲的人一点起跑时间 */
+    HUNT.hint = TOUCH ? '你是抓捕者 —— 追上去，靠近后点「抓」'
+                      : '你是抓捕者 —— 追上去，靠近后按 E 抓他';
+    HUNT.hintT = 5.5;
+  } else {
+    HUNT.hunter = { key:hk, x:hx0, y:hy0, face:0, state:'patrol', tx:0, ty:0, scan:0, daze:0 };
+    guard = 0;
+    while(!huntCanStand(HUNT.hunter.x, HUNT.hunter.y, 6) && guard++ < 500){
+      HUNT.hunter.x -= KT;
+      if(HUNT.hunter.x < 60){ HUNT.hunter.x = hx0; HUNT.hunter.y -= KT; }
+    }
+    if(HUNT.netSeeker){
+      /* 抓捕者是真人：先摆在上边，收到他的快照再跟上（别让他从墙角冒出来） */
+      HUNT.hint = '抓捕者是个真人 —— 躲好，别被他看见';
+      HUNT.hintT = 4.8;
+    } else {
+      huntNextPatrol();
+    }
+  }
 
   HUNT.camX = HUNT.px - W/2/HSC;
   HUNT.camY = HUNT.py - H/2/HSC;
 
+  huntPaintPad();
+
   G.scene = 'hunt';
   try { SFX.sel(); } catch(e){ }
+}
+
+/* 触屏右下那个大键跟着角色走：躲的人＝变身，抓捕者＝冲刺 ＋ 上面一个扫描 */
+function huntPaintPad(){
+  if(!TOUCH) return;
+  var pad = document.getElementById('pad');
+  if(!pad) return;
+  var mb = pad.querySelector('#morphBtn');
+  var sb = pad.querySelector('#scanBtn');
+  if(!mb) return;
+  if(HUNT.role === 'seeker'){
+    mb.textContent = '冲刺';
+    sb && (sb.style.display = '');
+  } else if(HUNT.elim){
+    mb.textContent = '已淘汰';
+    sb && (sb.style.display = 'none');
+  } else {
+    mb.textContent = HUNT.morph ? '解除' : '变身';
+    sb && (sb.style.display = '');
+  }
 }
 
 function huntNextPatrol(){
@@ -3662,12 +3935,33 @@ function huntNextPatrol(){
   hu.state = 'patrol';
 }
 
-function huntExit(){
+/* 真的走人（不再问） */
+function huntExitNow(){
   HUNT.on = false;
+  HUNT.askQuit = false;
   HUNT.morph = '';
-  /* 躲猫猫是从大厅进屋的，退出就回大厅 —— 大厅自己再「返回」才到主菜单 */
+  if(typeof ONL !== 'undefined' && ONL.on){ onlBackToLobby(); return; }
   G.scene = 'huntpick';
   try { SFX.sel(); } catch(e){ }
+}
+
+/* ★ 退出分两种（用户 2026-12-14 定：中途不许随便走）：
+   单机 / 已经结算完 / 还没进局 → 直接走；
+   联机局打到一半 → 先弹一句「现在走算弃赛，扣 10 信誉分」，点了确认才走。
+   分数以服务端为准，所以先报给服务端，等它回话再退。 */
+function huntExit(){
+  var inGame = (typeof ONL !== 'undefined' && ONL.on && ONL.started
+                && !HUNT.over && !HUNT.quitSent);
+  if(inGame){ HUNT.askQuit = true; try { SFX.sel(); } catch(e){ } return; }
+  huntExitNow();
+}
+
+function huntQuitConfirm(){
+  HUNT.askQuit = false;
+  HUNT.quitSent = true;
+  try { ONLWS.send(JSON.stringify({ t:'hunt/quit' })); } catch(e){ }
+  /* 服务端 1.5 秒没回话也得让人走，不能把人卡在这个页面 */
+  setTimeout(function(){ if(HUNT.quitSent && HUNT.on) huntExitNow(); }, 1500);
 }
 
 /* ---------------- 变身 ---------------- */
@@ -3682,10 +3976,52 @@ function huntNearest(){
   return { prop:best, d:bd };
 }
 
+/* 把卡在实心物件里的人挪到旁边能站的地方（绕物件中心一圈圈往外试）。
+   为什么必须有它：物件（车/树/垃圾桶）是实心的，人一旦站进去，
+   huntCanStand 四个方向全是 false —— 变身之后、解除伪装之后都彻底动不了。 */
+function huntEscapeProp(pid){
+  if(huntCanStand(HUNT.px, HUNT.py, 6)) return;      /* 本来就没卡住，别乱挪人 */
+  var p = null;
+  for(var i=0;i<HUNT.props.length;i++) if(HUNT.props[i].id === pid){ p = HUNT.props[i]; break; }
+  var cx = p ? (p.c + p.w/2)*KT : HUNT.px;
+  var cy = p ? (p.r + p.h/2)*KT : HUNT.py;
+  var rings = [KT*1.2, KT*1.8, KT*2.4, KT*3, KT*4, KT*5];
+  var dirs = 16;
+  for(var k=0;k<rings.length;k++){
+    for(var a=0;a<dirs;a++){
+      var ang = a * (Math.PI*2/dirs);
+      var x = cx + Math.cos(ang)*rings[k];
+      var y = cy + Math.sin(ang)*rings[k];
+      if(x < 10 || y < 10 || x > GW*KT-10 || y > GH*KT-10) continue;
+      if(huntCanStand(x, y, 6)){
+        HUNT.px = x; HUNT.py = y; HUNT.vx = 0; HUNT.vy = 0;
+        return;
+      }
+    }
+  }
+  /* 实在找不到（不可能，除非整张图封死）：退回出生区逐格扫 */
+  HUNT.px = (RD + 9)*KT; HUNT.py = (RD + 9)*KT;
+  var g = 0;
+  while(!huntCanStand(HUNT.px, HUNT.py, 6) && g++ < 500){
+    HUNT.px += KT;
+    if(HUNT.px > GW*KT - 40){ HUNT.px = 60; HUNT.py += KT; }
+  }
+}
+
 function huntToggleMorph(){
+  setTimeout(function(){ try { huntPaintPad(); } catch(e){ } }, 0);
   if(HUNT.over) return;
+  if(HUNT.elim){
+    HUNT.hint = '你已经被淘汰了 —— 在淘汰区里等这一局结束';
+    HUNT.hintT = 1.6;
+    return;
+  }
   if(HUNT.morph){
+    var wasId = HUNT.morphedId;
     HUNT.morph = ''; HUNT.morphT = 0.4; HUNT.morphedId = -1;
+    /* ★ 保险：老逻辑会把人塞进实心物件正中心，解除时如果不挪人，
+       四个方向都动不了（用户报的"变回人类就不能动"）。这里兜一道。 */
+    huntEscapeProp(wasId);
     HUNT.hint = '解除伪装'; HUNT.hintT = 1.0;
     try { SFX.jump(); } catch(e){ }
     return;
@@ -3695,8 +4031,8 @@ function huntToggleMorph(){
     HUNT.morph = nb.prop.kind;
     HUNT.morphedId = nb.prop.id;
     HUNT.morphT = 0.6;
-    HUNT.px = (nb.prop.c + nb.prop.w/2)*KT;
-    HUNT.py = (nb.prop.r + nb.prop.h/2)*KT;
+    /* ★ 绝对不许把人挪进物件正中心 —— 物件是实心的，人一进去就彻底动不了，
+       变回来也出不来。变身条件本来就是"离物件 42 像素以内"，原地站着就已贴着物件。 */
     HUNT.vx = 0; HUNT.vy = 0;
     HUNT.hint = '变成「' + nb.prop.name + '」—— 别乱动';
     HUNT.hintT = 1.6;
@@ -3709,27 +4045,81 @@ function huntToggleMorph(){
   }
 }
 
+/* ★ 2026-12-17 用户定：被抓一次就淘汰（以前 5 条命能重生）。
+   单机里被猎手抓住直接结束这一局；联机里由服务端发 hunt/caught，被抓的人去「淘汰区」还能走动。 */
 function huntCatch(){
-  HUNT.lives -= 1;
+  if(HUNT.elim || HUNT.over) return;
+  HUNT.lives = 0;
   HUNT.caught += 1;
+  HUNT.elim = true;
   HUNT.sus = 0;
-  HUNT.inv = 2.4;
-  HUNT.flashT = 0.5;
+  HUNT.inv = 0;
+  HUNT.flashT = 0.8;
+  HUNT.elimBanner = 2.4;
   HUNT.morph = ''; HUNT.morphedId = -1;
-  HUNT.px = (RD + 4 + Math.random()*10)*KT;
-  HUNT.py = (RD + 4 + Math.random()*10)*KT;
   HUNT.vx = 0; HUNT.vy = 0;
-  var guard = 0;
-  while(!huntCanStand(HUNT.px, HUNT.py, 6) && guard++ < 300){
-    HUNT.px += KT;
-    if(HUNT.px > GW*KT - 40){ HUNT.px = 60; HUNT.py += KT; }
-  }
-  HUNT.hint = '被抓住了！还剩 ' + Math.max(0, HUNT.lives) + ' 条命';
-  HUNT.hintT = 2.2;
+  HUNT.hint = '被抓住了！你被淘汰了';
+  HUNT.hintT = 2.6;
   var hu = HUNT.hunter;
   if(hu){ hu.state = 'daze'; hu.daze = 1.6; }
   try { SFX.ko(); } catch(e){ }
-  if(HUNT.lives <= 0){
+  HUNT.over = true; HUNT.win = false; HUNT.overT = 0;
+  try { SFX.lose(); } catch(e){ }
+}
+
+/* ★ 2026-12-17：我被抓住 → 淘汰，进淘汰区（联机里由服务端 hunt/caught 叫进来）。
+   开大提示、传送到淘汰区中间；之后只能在这一块里走动，等这一局结束。 */
+function onlEliminate(){
+  if(HUNT.elim) return;
+  HUNT.elim = true;
+  HUNT.lives = 0;
+  HUNT.caught = (HUNT.caught || 0) + 1;
+  HUNT.sus = 0; HUNT.inv = 0;
+  HUNT.flashT = 0.85;
+  HUNT.elimBanner = 3.0;
+  HUNT.morph = ''; HUNT.morphedId = -1;
+  var Z = huntZoneRect();
+  HUNT.px = (Z.x0 + Z.x1) / 2;
+  HUNT.py = (Z.y0 + Z.y1) / 2;
+  HUNT.vx = 0; HUNT.vy = 0; HUNT.face = 0;
+  HUNT.hint = '你被抓住了！已淘汰 —— 在淘汰区等本局结束';
+  HUNT.hintT = 3.2;
+  try { SFX.ko(); } catch(e){ }
+  try { huntPaintPad(); } catch(e){ }
+}
+
+/* ★ 淘汰区里走动：人已经被淘汰，只能在这一块里走，走不出去，也不会再被抓。 */
+function huntUpdateElim(dt){
+  var Z = huntZoneRect();
+  var M = KEYMAP.solo;
+  var left = anyDown(M.left), right = anyDown(M.right);
+  var up = anyDown(M.up), down = anyDown(['s','arrowdown']);
+  var spd = 120, mx = 0, my = 0;
+  if(left) mx -= 1;
+  if(right) mx += 1;
+  if(up) my -= 1;
+  if(down) my += 1;
+  if(mx && my){ mx *= 0.707; my *= 0.707; }
+  HUNT.vx = mx * spd; HUNT.vy = my * spd;
+  if(mx || my){
+    if(Math.abs(mx) > Math.abs(my)) HUNT.face = (mx > 0) ? 2 : 1;
+    else HUNT.face = (my > 0) ? 0 : 3;
+  }
+  var nx = clamp(HUNT.px + HUNT.vx*dt, Z.x0 + 10, Z.x1 - 10);
+  if(huntCanStand(nx, HUNT.py, 5)) HUNT.px = nx;
+  var ny = clamp(HUNT.py + HUNT.vy*dt, Z.y0 + 10, Z.y1 - 10);
+  if(huntCanStand(HUNT.px, ny, 5)) HUNT.py = ny;
+  HUNT.px = clamp(HUNT.px, Z.x0 + 10, Z.x1 - 10);
+  HUNT.py = clamp(HUNT.py, Z.y0 + 10, Z.y1 - 10);
+
+  var vw = W / HSC, vh = H / HSC;
+  var wantX = clamp(HUNT.px - vw/2, 0, Math.max(0, GW*KT - vw));
+  var wantY = clamp(HUNT.py - vh/2, 0, Math.max(0, GH*KT - vh));
+  var ek = 1 - Math.pow(0.0015, dt);
+  HUNT.camX += (wantX - HUNT.camX) * ek;
+  HUNT.camY += (wantY - HUNT.camY) * ek;
+
+  if(HUNT.t >= HUNT.dur && !HUNT.over){
     HUNT.over = true; HUNT.win = false; HUNT.overT = 0;
     try { SFX.lose(); } catch(e){ }
   }
@@ -3758,9 +4148,17 @@ function huntCanStand(x, y, rad){
 /* ---------------- 更新 ---------------- */
 function huntUpdate(dt){
   if(HUNT.flashT > 0) HUNT.flashT -= dt;
+  if(HUNT.elimBanner > 0) HUNT.elimBanner -= dt;
   if(HUNT.hintT > 0) HUNT.hintT -= dt;
   if(HUNT.morphT > 0) HUNT.morphT -= dt;
   if(HUNT.inv > 0) HUNT.inv -= dt;
+  if(HUNT.speedT > 0) HUNT.speedT -= dt;
+  if(HUNT.fx && HUNT.fx.length){
+    for(var _fi = HUNT.fx.length - 1; _fi >= 0; _fi--){
+      HUNT.fx[_fi].t -= dt;
+      if(HUNT.fx[_fi].t <= 0) HUNT.fx.splice(_fi, 1);
+    }
+  }
 
   if(HUNT.over){
     HUNT.overT += dt;
@@ -3770,15 +4168,32 @@ function huntUpdate(dt){
     }
     return;
   }
+
+  /* 弹出「确定要弃赛吗」的时候把这一局停住：
+     表不走、抓捕者抓不到人 —— 不然想走的人一边看弹窗一边被抓，太坑。 */
+  if(HUNT.askQuit){
+    if(consume('escape')) HUNT.askQuit = false;
+    return;
+  }
+
   if(consume('escape')){ huntExit(); return; }
 
   HUNT.t += dt;
+
+  /* 联机时：别人的位置每帧往目标点靠一点（纯视觉平滑，不参与任何判定） */
+  if(typeof ONL !== 'undefined' && ONL.on && ONL.started) onlSmoothRemote(dt);
+
+  /* 我是抓捕者：走另外一条更新（操控抓捕者、抓人），不再是躲的那一方 */
+  if(HUNT.role === 'seeker'){ huntUpdateSeeker(dt); return; }
+
+  /* ★ 已被淘汰：只能在淘汰区里走，不能变身 / 不涨可疑度 / 也不会再被抓 */
+  if(HUNT.elim){ huntUpdateElim(dt); return; }
 
   var M = KEYMAP.solo;
   var left = anyDown(M.left), right = anyDown(M.right);
   var up = anyDown(M.up), down = anyDown(['s','arrowdown']);
 
-  var spd = 138 * (HUNT.morph ? 0.25 : 1);
+  var spd = 138 * (HUNT.morph ? 0.25 : 1) * (HUNT.speedT > 0 ? 1.6 : 1);
   var mx = 0, my = 0;
   if(left) mx -= 1;
   if(right) mx += 1;
@@ -3805,6 +4220,13 @@ function huntUpdate(dt){
   if(anyPressed(['e','l'])) huntToggleMorph();
 
   var hu = HUNT.hunter;
+  /* 抓捕者是真人：他的位置以他自己客户端上报的为准，本地绝对不跑 AI。
+     这样「躲的人看见的是那个真人走过来的」，而不是一台电脑在巡逻。 */
+  if(HUNT.netSeeker && typeof ONL !== 'undefined' && ONL.remote){
+    var _se = ONL.remote[HUNT.seekerId];
+    if(_se && !_se.a === false){ /* 占位，保持可读 */ }
+    if(_se){ hu.x = _se.x; hu.y = _se.y; hu.face = _se.f | 0; }
+  }
   var dx = HUNT.px - hu.x, dy = HUNT.py - hu.y;
   var dist = Math.sqrt(dx*dx + dy*dy);
 
@@ -3835,6 +4257,8 @@ function huntUpdate(dt){
     try { SFX.ko(); } catch(e){ }
   }
 
+  /* 抓捕者是真人时，上面那套巡逻/追击/搜索全部不许跑 —— 他就是那个真人在走 */
+  if(!HUNT.netSeeker){
   if(hu.state === 'daze'){
     hu.daze -= dt;
     if(hu.daze <= 0) huntNextPatrol();
@@ -3865,6 +4289,8 @@ function huntUpdate(dt){
     }
   }
 
+  }
+
   var vw = W / HSC, vh = H / HSC;
   var wantX = clamp(HUNT.px - vw/2, 0, Math.max(0, GW*KT - vw));
   var wantY = clamp(HUNT.py - vh/2, 0, Math.max(0, GH*KT - vh));
@@ -3875,6 +4301,130 @@ function huntUpdate(dt){
   if(HUNT.t >= HUNT.dur && !HUNT.over){
     HUNT.over = true; HUNT.win = true; HUNT.overT = 0;
     try { SFX.win(); } catch(e){ }
+  }
+}
+
+/* ---------------- 抓捕者的两个技能 ---------------- */
+/* 冲刺：0.42 秒内速度翻倍，冷却 3.4 秒。追最后一个人、或者抢时间用。 */
+function huntDash(){
+  if(HUNT.role !== 'seeker') return;
+  if(HUNT.dashCd > 0) return;
+  HUNT.dashT = 0.42; HUNT.dashCd = 3.4;
+  HUNT.hint = '冲刺！'; HUNT.hintT = 0.8;
+  try { SFX.sel(); } catch(e){ }
+}
+/* 扫描：以自己为圆心扫一圈（半径 190），圈里所有活人 1.7 秒内被标红 ——
+   他哪怕变成了物件，头顶也会冒一个红三角。冷却 9 秒。 */
+function huntScan(){
+  if(HUNT.role !== 'seeker') return;
+  if(HUNT.scanCd > 0) return;
+  HUNT.scanCd = 9; HUNT.scanT = 0.85;
+  HUNT.scanX = HUNT.px; HUNT.scanY = HUNT.py;
+  var n = 0, R2 = 190;
+  if(typeof ONL !== 'undefined' && ONL.remote){
+    for(var id in ONL.remote){
+      var r = ONL.remote[id];
+      if(!r || !r.a) continue;
+      if(r.c) continue;                                   /* 已被淘汰的不扫 */
+      var dd = Math.sqrt(Math.pow(r.x - HUNT.px, 2) + Math.pow(r.y - HUNT.py, 2));
+      if(dd <= R2){ HUNT.markIds[id] = 1.7; n++; }
+    }
+  }
+  HUNT.hint = n ? ('扫到 ' + n + ' 个') : '这一圈没人';
+  HUNT.hintT = 1.6;
+  try { SFX.sel(); } catch(e){ }
+}
+
+/* 抓人：必须靠近（<46 像素）再按 E / 点「抓」才发 hunt/catch。
+   成不成由服务端判定（距离 > 96 不认）；这里只是「我按了要抓谁」。 */
+function huntTryCatch(){
+  if(HUNT.role !== 'seeker' || HUNT.over) return;
+  if(HUNT.catchCd > 0) return;
+  if(!HUNT.nearId) return;
+  HUNT.catchCd = 0.45;
+  try { ONLWS.send(JSON.stringify({ t:'hunt/catch', to:HUNT.nearId })); } catch(e){}
+  HUNT.hint = '抓住了 ' + (HUNT.nearNick || '一个');
+  HUNT.hintT = 1.4;
+  try { SFX.ko(); } catch(e){}
+}
+
+/* ---------------- 抓捕者（真人）每帧 ----------------
+   这条路只有「服务端点名叫我抓」的人会走：输入直接驱那个红角色，
+   走到别人跟前要按 E 才抓，成不成由服务端判定。 */
+function huntUpdateSeeker(dt){
+  if(consume('escape')){ huntExit(); return; }
+
+  var M = KEYMAP.solo;
+  var left = anyDown(M.left), right = anyDown(M.right);
+  var up = anyDown(M.up), down = anyDown(['s','arrowdown']);
+
+  if(!HUNT.markIds) HUNT.markIds = {};
+  if(HUNT.dashT > 0) HUNT.dashT -= dt;
+  if(HUNT.dashCd > 0) HUNT.dashCd -= dt;
+  if(HUNT.scanT > 0) HUNT.scanT -= dt;
+  if(HUNT.scanCd > 0) HUNT.scanCd -= dt;
+  for(var _mk in HUNT.markIds){
+    HUNT.markIds[_mk] -= dt;
+    if(HUNT.markIds[_mk] <= 0) delete HUNT.markIds[_mk];
+  }
+  if(consume('shift')) huntDash();
+  if(consume('q')) huntScan();
+
+  var spd = 168 * (HUNT.dashT > 0 ? 2.0 : 1) * (HUNT.speedT > 0 ? 1.6 : 1);
+  var mx = 0, my = 0;
+  if(left) mx -= 1;
+  if(right) mx += 1;
+  if(up) my -= 1;
+  if(down) my += 1;
+  if(mx && my){ mx *= 0.707; my *= 0.707; }
+
+  HUNT.vx = mx * spd;
+  HUNT.vy = my * spd;
+  if(mx || my){
+    if(Math.abs(mx) > Math.abs(my)) HUNT.face = (mx > 0) ? 2 : 1;
+    else HUNT.face = (my > 0) ? 0 : 3;
+  }
+
+  var nx = HUNT.px + HUNT.vx*dt;
+  if(huntCanStand(nx, HUNT.py, 6)) HUNT.px = nx;
+  var ny = HUNT.py + HUNT.vy*dt;
+  if(huntCanStand(HUNT.px, ny, 6)) HUNT.py = ny;
+  HUNT.px = clamp(HUNT.px, 8, GW*KT - 8);
+  HUNT.py = clamp(HUNT.py, 8, GH*KT - 8);
+
+  var hu = HUNT.hunter;
+  if(hu){ hu.x = HUNT.px; hu.y = HUNT.py; hu.face = HUNT.face; hu.state = 'player'; }
+
+  /* ★ 2026-12-16 用户定：走到跟前不算抓到 —— 必须「靠近 + 按 E」才抓
+     （以前 dd<46 就自动发 hunt/catch，抓捕者从旁边路过就把人碰死了）。
+     触屏的红色「抓」键走 huntTryCatch()，和按 E 同一条路。 */
+  if(HUNT.catchCd > 0) HUNT.catchCd -= dt;
+  var _nearId = null, _nearR = null, _nearD = 9999;
+  if(typeof ONL !== 'undefined' && ONL.remote){
+    for(var id in ONL.remote){
+      var rr = ONL.remote[id];
+      if(!rr || !rr.a) continue;
+      if(rr.c) continue;                                   /* 已被淘汰的人不抓（他正在淘汰区里走） */
+      if(HUNT.caughtIds && HUNT.caughtIds[id]) continue;
+      var dd = Math.sqrt(Math.pow(rr.x - HUNT.px, 2) + Math.pow(rr.y - HUNT.py, 2));
+      if(dd < 46 && dd < _nearD){ _nearD = dd; _nearId = id; _nearR = rr; }
+    }
+  }
+  HUNT.nearId = _nearId;
+  HUNT.nearNick = _nearR ? (_nearR.nick || '') : '';
+  if(_nearId && consume('e')) huntTryCatch();
+
+  var vw = W / HSC, vh = H / HSC;
+  var wantX = clamp(HUNT.px - vw/2, 0, Math.max(0, GW*KT - vw));
+  var wantY = clamp(HUNT.py - vh/2, 0, Math.max(0, GH*KT - vh));
+  var ek = 1 - Math.pow(0.0015, dt);
+  HUNT.camX += (wantX - HUNT.camX) * ek;
+  HUNT.camY += (wantY - HUNT.camY) * ek;
+
+  if(HUNT.t >= HUNT.dur && !HUNT.over){
+    HUNT.over = true; HUNT.win = false; HUNT.overT = 0;
+    HUNT.hint = '时间到 —— 这次没抓完';
+    HUNT.hintT = 3;
   }
 }
 
@@ -3924,6 +4474,42 @@ function drawHuntActor(wx, wy, key, face, size, alpha, tint){
     ctx.beginPath(); ctx.arc(p.x, p.y + bob, s*0.34, 0, 6.283); ctx.fill();
   }
   ctx.restore();
+}
+
+/* 别人变了物件：画他变的那个物件（跟本人眼里的伪装长一个样）。
+   以前别人变身后只把人画淡到 0.35 —— 等于「变了也没人看得见」。 */
+function drawHuntMorphObj(kind, wx, wy, alpha){
+  var pd = HPROP[kind];
+  if(!pd || !pd.tiles || !HUNT.g) return false;
+  var pw = (wx - HUNT.camX)*HSC, ph = (wy - HUNT.camY)*HSC;
+  var ss = KT*HSC;
+  var img = KIMG[HUNT.g.def.tex];
+  ctx.save();
+  if(alpha !== undefined && alpha < 1) ctx.globalAlpha = clamp(alpha, 0, 1);
+  kTile(img, pd.tiles[0][0], pd.tiles[0][1], pw - ss/2, ph - ss*0.75, ss+0.6, ss+0.6);
+  if(pd.tiles.length > 1){
+    kTile(img, pd.tiles[1][0], pd.tiles[1][1], pw - ss/2, ph + ss*0.25, ss+0.6, ss+0.6);
+  }
+  ctx.restore();
+  return true;
+}
+
+/* ★ 淘汰区（2026-12-17）：地图最下面那条马路。淡红色虚线框 + 「淘汰区」三个字。
+   被抓的人被送进这里，还能在里面走动，等这一局结束。 */
+function drawHuntZone(){
+  var Z = huntZoneRect();
+  var a = hw2s(Z.x0, Z.y0), b = hw2s(Z.x1, Z.y1);
+  if(b.x < -20 || a.x > W + 20 || b.y < -20 || a.y > H + 20) return;
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,77,109,.12)';
+  ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+  ctx.strokeStyle = 'rgba(255,77,109,.85)';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([8, 6]);
+  ctx.lineDashOffset = -((G.t * 18) % 14);
+  ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+  ctx.restore();
+  pText('淘 汰 区', (a.x + b.x) / 2, a.y + 18, 16, 'rgba(255,150,170,.95)', 'center', true);
 }
 
 function drawHuntWorld(){
@@ -4074,6 +4660,7 @@ function drawHunt(){
   var hlId = (nb.prop && nb.d < 42 && !HUNT.morph) ? nb.prop.id : -1;
 
   drawHuntObjects();
+  drawHuntZone();
 
   if(hlId >= 0){
     var hp = null;
@@ -4107,6 +4694,11 @@ function drawHunt(){
     }
   }
 
+  /* 装扮：自己装的金色描边 / 雨中特效 */
+  if(typeof ONL !== 'undefined' && ONL.on && ONL.equip && ONL.equip.skin){
+    drawEquipSkin(HUNT.px, HUNT.py, ONL.equip.skin, G.t);
+  }
+
   var blink = (HUNT.inv > 0) ? (0.4 + 0.6*Math.abs(Math.sin(G.t*11))) : 1;
   if(HUNT.morph){
     var pd = HPROP[HUNT.morph];
@@ -4126,9 +4718,72 @@ function drawHunt(){
       ctx.restore();
     }
   } else {
-    drawHuntActor(HUNT.px, HUNT.py, HUNT.key, HUNT.face, 17, blink,
-                  CHARS[HUNT.key] ? CHARS[HUNT.key].c1 : '#5ee7df');
+    /* 抓捕者自己就是上面那个红角色，别再画一个「躲的人」叠在原地 */
+    if(HUNT.role !== 'seeker')
+      drawHuntActor(HUNT.px, HUNT.py, HUNT.key, HUNT.face, 17, HUNT.elim ? 0.85 : blink,
+                    HUNT.elim ? '#8a8fa6' : (CHARS[HUNT.key] ? CHARS[HUNT.key].c1 : '#5ee7df'));
   }
+
+  /* 扫描的波纹：从按下那一刻的位置往外扩一圈 */
+  if(HUNT.scanT > 0){
+    var _scp = hw2s(HUNT.scanX, HUNT.scanY);
+    var _sk = 1 - HUNT.scanT / 0.85;
+    var _srr = 16 + _sk * 190 * HSC;
+    ctx.save();
+    ctx.globalAlpha = clamp(1 - _sk, 0, 1) * 0.85;
+    ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(_scp.x, _scp.y, _srr, 0, 6.283); ctx.stroke();
+    ctx.globalAlpha = clamp(1 - _sk, 0, 1) * 0.45;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(_scp.x, _scp.y, _srr * 0.6, 0, 6.283); ctx.stroke();
+    ctx.restore();
+  }
+
+  /* T02：把别的真人玩家画出来。位置来自服务端快照，本地只做平滑，不自己算。 */
+  if(typeof ONL !== 'undefined' && ONL.started && ONL.remote){
+  for(var _rid in ONL.remote){
+    var _r = ONL.remote[_rid];
+    if(!_r || !_r.a) continue;                       /* 已经死掉的不画 */
+    /* 抓捕者是真人：他已经被上面那个红角色画出来了，别再画第二遍 */
+    if(HUNT.netSeeker && String(_rid) === HUNT.seekerId) continue;
+    var _col = CHARS[_r.key] ? CHARS[_r.key].c1 : '#4fd8ff';
+    /* 被扫描标出来的人：不管他变成什么物件，都按真人画满 + 头顶红三角 */
+    var _mkOn = !!(HUNT.markIds && HUNT.markIds[_rid]);
+    /* ★ 已经被淘汰的（快照里的 c=1）：画成半透明，也不再按物件画（他在淘汰区里走） */
+    var _ca = !!_r.c;
+    if(_ca){
+      drawHuntActor(_r.x, _r.y, _r.key, _r.f, 17, 0.45, '#8a8fa6');
+    } else if(_r.m && !_mkOn && drawHuntMorphObj(_r.m, _r.x, _r.y, 1)){
+      /* ★ 2026-12-16 用户定：别人变了物件，就画他变的那个物件（不然躲了也白躲）；
+         只有没变身、或者被扫描标出来时，才画真人。 */
+    } else {
+      drawHuntActor(_r.x, _r.y, _r.key, _r.f, 17, 1, _mkOn ? '#ff4d6d' : _col);
+    }
+    if(_mkOn){
+      var _mpp = hw2s(_r.x, _r.y);
+      ctx.save();
+      ctx.fillStyle = '#ff4d6d';
+      ctx.beginPath();
+      ctx.moveTo(_mpp.x, _mpp.y - 32);
+      ctx.lineTo(_mpp.x - 9, _mpp.y - 48);
+      ctx.lineTo(_mpp.x + 9, _mpp.y - 48);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    if(_r.nick && (!_r.m || _mkOn || _ca)){
+      var _sp = hw2s(_r.x, _r.y);
+      pText(_ca ? (_r.nick + ' · 淘汰') : _r.nick, _sp.x, _sp.y - 30, 12,
+            _ca ? 'rgba(170,176,200,.9)' : _col, 'center');
+    }
+    /* 别人的装扮：变身藏起来时不画，被扫出来 / 没变身才画 */
+    if(ONL.skins && ONL.skins[String(_rid)] && (!_r.m || _mkOn) && !_ca){
+      drawEquipSkin(_r.x, _r.y, ONL.skins[String(_rid)], G.t);
+    }
+  }
+  }
+
+  /* 烟雾弹的烟：盖在人和物件上面、灯光之前（不然看不见） */
+  drawHuntSmoke();
 
   drawHuntLight();
 
@@ -4142,6 +4797,7 @@ function drawHunt(){
 
   drawHuntHUD();
   if(HUNT.over) drawHuntOver();
+  else if(HUNT.askQuit) drawHuntQuitAsk();
   ctx.imageSmoothingEnabled = true;
 }
 
@@ -4157,15 +4813,136 @@ function huntHeart(x, y, s, on){
   ctx.restore();
 }
 
+function huntSkillBar(x, y, w, label, kind){
+  var cd = (kind === 'dash') ? HUNT.dashCd : HUNT.scanCd;
+  var max = (kind === 'dash') ? 3.4 : 9;
+  var on = (cd <= 0);
+  pBox(x, y, w, 18, 'rgba(8,10,16,.80)', false);
+  ctx.save();
+  ctx.fillStyle = on ? (kind === 'dash' ? '#4fd8ff' : '#ffd23f') : 'rgba(92,98,124,.55)';
+  var fw = on ? (w - 4) : (w - 4) * clamp(1 - cd / max, 0, 1);
+  ctx.fillRect(x + 2, y + 2, Math.max(2, fw), 14);
+  ctx.restore();
+  pText(on ? (label + ' 就绪') : (label + ' ' + cd.toFixed(1) + 's'),
+        x + w/2, y + 9, 12, on ? '#0a0a12' : P.dim, 'center', true);
+}
+
+/* ---------- 装备装扮 / 局内道具（2026-12-16 用户：买的东西要能用） ---------- */
+/* 金色描边 / 雨中特效：直接按屏幕坐标画，躲猫猫和对打都能用 */
+function drawEquipSkinAt(sx, sy, skin, sc, now){
+  if(!skin) return;
+  sc = sc || 1;
+  var rx = 26 * sc, ry = 11 * sc;
+  if(skin === 'skin_gold'){
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = '#ffd23f';
+    ctx.lineWidth = Math.max(2, 3 * sc);
+    ctx.beginPath(); ctx.ellipse(sx, sy + 3 * sc, rx, ry, 0, 0, 6.283); ctx.stroke();
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = '#ffd23f';
+    ctx.beginPath(); ctx.ellipse(sx, sy + 3 * sc, rx, ry, 0, 0, 6.283); ctx.fill();
+    ctx.restore();
+  } else if(skin === 'skin_rain'){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(130,195,255,.9)';
+    ctx.lineWidth = Math.max(1.2, 1.6 * sc);
+    var tt = now || G.t || 0;
+    for(var i = 0; i < 9; i++){
+      var rx2 = sx + Math.sin(i * 2.3) * rx * 0.9;
+      var phase = (i * 3.7) % 5;
+      var dy = ((tt * 110 + phase * 13) % 42) * sc;
+      var ry2 = sy - 46 * sc + dy;
+      ctx.beginPath(); ctx.moveTo(rx2, ry2); ctx.lineTo(rx2 - 2 * sc, ry2 + 7 * sc); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+function drawEquipSkin(wx, wy, skin, now){
+  if(!skin) return;
+  var p = hw2s(wx, wy);
+  drawEquipSkinAt(p.x, p.y, skin, HSC * 0.9, now);
+}
+/* 烟雾弹：一团灰白烟，盖住底下的人（谁放的都画，6 秒散） */
+function drawHuntSmoke(){
+  if(!HUNT.fx || !HUNT.fx.length) return;
+  for(var i = 0; i < HUNT.fx.length; i++){
+    var f = HUNT.fx[i];
+    if(f.kind !== 'smoke') continue;
+    var p = hw2s(f.x, f.y);
+    var age = f.max - f.t;
+    var a = clamp(f.t / 1.4, 0, 1) * clamp(age / 0.5, 0, 1);
+    var R = 78 * HSC;
+    ctx.save();
+    ctx.globalAlpha = 0.9 * a;
+    for(var j = 0; j < 7; j++){
+      var ang = j * 0.9 + age * 0.6;
+      var rr2 = (j === 0) ? 0 : R * (0.45 + 0.12 * (j % 3));
+      var cx2 = p.x + Math.cos(ang) * rr2, cy2 = p.y - 10 + Math.sin(ang) * rr2 * 0.6;
+      var gr = ctx.createRadialGradient(cx2, cy2, 4, cx2, cy2, R * 0.78);
+      gr.addColorStop(0, 'rgba(226,232,240,.95)');
+      gr.addColorStop(0.65, 'rgba(190,198,212,.82)');
+      gr.addColorStop(1, 'rgba(160,170,186,0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(cx2, cy2, R * 0.78, 0, 6.283); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+function huntItemCount(gid){
+  var arr = (typeof ONL !== 'undefined' && ONL.bag) ? ONL.bag : [];
+  for(var i = 0; i < arr.length; i++) if(arr[i] && arr[i].id === gid) return arr[i].count || 0;
+  return 0;
+}
+function huntItemMenuToggle(){
+  HUNT.itemMenu = !HUNT.itemMenu;
+  try { SFX.sel(); } catch(e){}
+}
+function huntUseItem(gid){
+  HUNT.itemMenu = false;
+  if(typeof ONL === 'undefined' || !ONL.on){
+    HUNT.hint = '道具要进联机对局里才能用'; HUNT.hintT = 1.8; return;
+  }
+  if(huntItemCount(gid) <= 0){
+    HUNT.hint = '仓库里没有这个道具了，去大厅「商城」买'; HUNT.hintT = 2; return;
+  }
+  try { ONLWS.send(JSON.stringify({ t: 'item/use', goodsId: gid })); } catch(e){}
+}
+
 function drawHuntHUD(){
   var bw = W - 520, bx = 260, by = 22;
   pBox(bx, by, bw, 20, 'rgba(8,10,16,.80)', false);
   var p = clamp(1 - HUNT.t/HUNT.dur, 0, 1);
   ctx.fillStyle = (p > 0.3) ? '#3ddc84' : '#ff4d6d';
   ctx.fillRect(bx+3, by+3, (bw-6)*p, 14);
-  pText(Math.max(0, Math.ceil(HUNT.dur - HUNT.t)) + ' 秒', W/2, by+14, 13, '#fff', 'center');
+  /* 一局 5 分钟：剩下的时间按「分:秒」显示，比「还剩 273 秒」好读 */
+  var _tl = Math.max(0, Math.ceil(HUNT.dur - HUNT.t));
+  var _tm = Math.floor(_tl / 60), _ts = _tl % 60;
+  pText(_tm + ':' + (_ts < 10 ? '0' : '') + _ts, W/2, by+14, 13, '#fff', 'center');
 
-  for(var i=0;i<3;i++) huntHeart(52 + i*34, 38, 15, i < HUNT.lives);
+  if(HUNT.role === 'seeker'){
+    /* 抓捕者不画命和可疑度（那两样是躲的人的事），改成「已经抓了几个」 */
+    var _cn = 0;
+    for(var _ck in (HUNT.caughtIds || {})) _cn++;
+    pText('抓 捕 者 · 已 抓 ' + _cn + ' 个', 150, 44, 15, '#ff8fa3', 'center');
+    /* 两个技能的冷却槽：亮了＝能用 */
+    huntSkillBar(232, 62, 150, '冲刺', 'dash');
+    huntSkillBar(400, 62, 150, '扫描', 'scan');
+  } else if(HUNT.elim){
+  /* ★ 已被淘汰：顶上一块红条明明白白写着 —— 以前只弹一行小字，玩家根本不知道自己被抓了 */
+  pBox(24, 26, 300, 30, 'rgba(70,12,22,.92)', false);
+  pCorners(24, 26, 300, 30, 10, '#ff4d6d', 3);
+  pText('已 淘 汰 · 在淘汰区等本局结束', 174, 46, 15, '#ff9fb2', 'center', true);
+  } else {
+  /* 一局只能被抓一次（抓一次就淘汰）：不画 5 颗心了，就一颗「活着」 */
+  huntHeart(50, 38, 13, true);
+  pText('存活中', 66, 44, 13, '#3ddc84', 'left', true);
+
+  /* 信誉分：平时不用看，扣过分的人自己心里有数。低于 60 变红（那时候不能自己开房） */
+  if(typeof ONL !== 'undefined' && ONL.on && typeof ONL.credit === 'number'){
+    var _ccol = ONL.credit < 60 ? '#ff4d6d' : (ONL.credit < 90 ? '#ffd23f' : 'rgba(150,160,190,.75)');
+    pText('信誉 ' + ONL.credit, 24, 92, 12, _ccol, 'left');
+  }
 
   var sw = 210, sx = 240, sy = 62;
   pText('可疑度', sx - 44, sy + 8, 13, P.dim, 'center');
@@ -4177,6 +4954,27 @@ function drawHuntHUD(){
   var st = HUNT.morph ? ('已伪装 · ' + (HPROP[HUNT.morph] ? HPROP[HUNT.morph].name : HUNT.morph))
                       : (HUNT.inv > 0 ? '刚被抓 · 短暂无敌' : '人类形态');
   pText(st, sx + sw + 108, sy + 8, 14, HUNT.morph ? '#3ddc84' : P.text, 'center');
+  }
+
+  /* 抓捕者：走到别人跟前，那个人头上冒「按 E 抓」（手机：点「抓」） */
+  if(HUNT.role === 'seeker' && HUNT.nearId && typeof ONL !== 'undefined' && ONL.remote && ONL.remote[HUNT.nearId]){
+    var _nr = ONL.remote[HUNT.nearId];
+    var _np = hw2s(_nr.x, _nr.y);
+    var _tip = TOUCH ? '点「抓」' : '按 E 抓';
+    pBox(_np.x - 44, _np.y - 60, 88, 24, 'rgba(8,10,16,.82)', false);
+    pText(_tip, _np.x, _np.y - 48, 14, '#ffd23f', 'center', true);
+  }
+
+  /* ★ 被抓的大字提示（2026-12-17）：全屏红条 + 大标题，一眼就知道自己被淘汰了 */
+  if(HUNT.elimBanner > 0 && !HUNT.over){
+    ctx.save();
+    ctx.globalAlpha = clamp(HUNT.elimBanner * 1.2, 0, 1);
+    ctx.fillStyle = 'rgba(105,10,24,.80)';
+    ctx.fillRect(0, H/2 - 96, W, 132);
+    ctx.restore();
+    pText('你 被 抓 住 了 ！', W/2, H/2 - 36, 52, '#ffffff', 'center', true);
+    pText('已淘汰 —— 去淘汰区等这一局结束（还能在里面走）', W/2, H/2 + 12, 20, '#ffe082', 'center');
+  }
 
   if(HUNT.hintT > 0){
     ctx.save();
@@ -4194,40 +4992,172 @@ function drawHuntHUD(){
        右上角的「变身」也不画 —— 右下角已经有真按钮了，画两个是重复 */
     drawPixelButton('hunt_quit', W - 196, 60, 164, 46, '退出', P.panelHi, false);
   } else {
-    pText('WASD 走 · E 变身（手机点「变身」） · ESC 退出', 24, H - 22, 13, P.dim, 'left');
-    drawPixelButton('hunt_morph', W - 196, 60, 164, 46, HUNT.morph ? '解除伪装' : '变身', P.green, false);
-    drawPixelButton('hunt_quit', W - 196, 114, 164, 38, '退出', P.panelHi, false);
+    pText(HUNT.role === 'seeker' ? 'WASD 走 · 靠近按 E 抓 · Shift 冲刺 · Q 扫描 · ESC 退出'
+         : (HUNT.elim ? '你已被淘汰 · WASD 在淘汰区走走 · ESC 退出'
+                      : 'WASD 走 · E 变身（手机点「变身」） · ESC 退出'),
+          24, H - 22, 13, P.dim, 'left');
+    if(HUNT.role === 'seeker'){
+      drawPixelButton('hunt_dash', W - 196, 60, 78, 44, '冲刺', '#4fd8ff', false);
+      drawPixelButton('hunt_scan', W - 110, 60, 78, 44, '扫描', '#ffd23f', false);
+      drawPixelButton('hunt_quit', W - 196, 112, 164, 34, '退出', P.panelHi, false);
+    } else if(HUNT.elim){
+      drawPixelButton('hunt_morph', W - 196, 60, 164, 46, '已 淘 汰', P.panelHi, false);
+      drawPixelButton('hunt_quit', W - 196, 112, 164, 34, '退出', P.panelHi, false);
+    } else {
+      drawPixelButton('hunt_morph', W - 196, 60, 164, 46, HUNT.morph ? '解除伪装' : '变身', P.green, false);
+      /* 「退出」原来跟「变身」画在同一格，压在它上面还抢点击 —— 挪到下面一行 */
+      drawPixelButton('hunt_quit', W - 196, 112, 164, 34, '退出', P.panelHi, false);
+    }
+    drawPixelButton('hunt_item', W - 196, 152, 164, 38, '道 具', '#ffd23f', false);
   }
+
+  /* 道具菜单：只用仓库里真有的，数量以服务端账本为准 */
+  if(HUNT.itemMenu && !HUNT.over){
+    ctx.save();
+    ctx.fillStyle = 'rgba(6,8,14,.72)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    var _cw = 360, _cx = W/2 - _cw/2, _cy = H/2 - 130;
+    pBox(_cx, _cy, _cw, 260, 'rgba(20,20,30,.96)', true);
+    pCorners(_cx, _cy, _cw, 260, 20, '#ffd23f', 4);
+    pText('用 道 具', W/2, _cy + 30, 20, '#ffd23f', 'center', true);
+    drawPixelButton('hunt_item_smoke', _cx + 24, _cy + 58, _cw - 48, 48,
+      '烟雾弹 x' + huntItemCount('prop_smoke'), '#8fb8d8', false);
+    pText('放一团烟，6 秒内挡住视线', W/2, _cy + 120, 12, P.dim, 'center');
+    drawPixelButton('hunt_item_speed', _cx + 24, _cy + 134, _cw - 48, 48,
+      '加速鞋 x' + huntItemCount('prop_speed'), '#3ddc84', false);
+    pText('3 秒内跑得更快', W/2, _cy + 196, 12, P.dim, 'center');
+    drawPixelButton('hunt_item_close', _cx + 24, _cy + 210, _cw - 48, 34, '关 闭', P.panelHi, false);
+  }
+}
+
+/* 秒 → 「3 分 20 秒」（10 分钟局里直接报秒数没人看得懂） */
+function huntDurText(sec){
+  var s = Math.max(0, Math.floor(sec));
+  var mm = Math.floor(s / 60), ss = s % 60;
+  if(mm <= 0) return ss + ' 秒';
+  return (mm + ' 分 ' + (ss ? ss + ' 秒' : '')).replace(/\s+$/, '');
+}
+
+/* ★ 本局战绩：谁抓了几个、谁被抓了几次。
+   联机局从 match.players + hitLog 拼；单机局只有自己。 */
+function huntBoardRows(){
+  var rows = [];
+  var mt = (typeof ONL !== 'undefined' && ONL.on && ONL.match) ? ONL.match : null;
+  if(mt && mt.players && mt.players.length){
+    var se = null, i;
+    for(i=0;i<mt.players.length;i++)
+      if(String(mt.players[i].id) === String(mt.seekerId)) se = mt.players[i];
+    for(i=0;i<mt.players.length;i++){
+      var p = mt.players[i];
+      if(se && String(p.id) === String(se.id)) continue;
+      var hit = (HUNT.hitLog && HUNT.hitLog[String(p.id)]) || 0;
+      rows.push({ nick:p.nick || ('玩家' + (i + 1)), n:hit, unit:'次', tag:'被淘汰',
+                  me:String(p.id) === String(ONL.meId), ok:hit === 0 });
+    }
+    /* 被抓得少的排前面 —— 谁躲得最好一眼就看得出来 */
+    rows.sort(function(x, y){ return (x.n - y.n) || (x.nick < y.nick ? -1 : 1); });
+    for(i=0;i<rows.length;i++) rows[i].rank = i + 1;
+    rows.unshift({ nick:(se ? se.nick : '抓捕者'), n:(HUNT.seekerScore || 0), unit:'个',
+                   tag:'抓到', me:!!(se && String(se.id) === String(ONL.meId)),
+                   ok:false, seeker:true });
+    return rows;
+  }
+  if(HUNT.role === 'seeker')
+    rows.push({ nick:'我', n:(HUNT.seekerScore || HUNT.caught || 0), unit:'个', tag:'抓到',
+                me:true, ok:false, seeker:true });
+  else
+    rows.push({ nick:'我', n:(HUNT.caught || 0), unit:'次', tag:'被淘汰', me:true,
+                ok:(HUNT.caught || 0) === 0, rank:1 });
+  return rows;
+}
+
+/* ★ 弃赛确认框（用户 2026-12-14 定）
+   中途退出不是不许，是要付代价：点「继续打」就回去，点「确认退出」扣 10 信誉分。
+   这里把代价写清楚，别让人糊里糊涂被扣。 */
+function drawHuntQuitAsk(){
+  ctx.save();
+  ctx.fillStyle = 'rgba(6,8,14,.78)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  var bw = 620, bh = 300, bx = W/2 - bw/2, by = H/2 - bh/2;
+  pBox(bx, by, bw, bh, P.panel, true);
+  pCorners(bx, by, bw, bh, 20, '#ff4d6d', 4);
+
+  pText('现 在 走 算 弃 赛', W/2, by + 58, 34, '#ff4d6d', 'center');
+  pText('这一局还没打完', W/2, by + 96, 14, P.dim, 'center');
+
+  pText('弃赛扣 10 信誉分，这一局算你输', W/2, by + 138, 17, P.text, 'center');
+  pText('（信誉分低于 60 就不能自己开房了）', W/2, by + 168, 13, P.dim, 'center');
+
+  drawPixelButton('hunt_ask_no',  bx + 40,  by + 214, 250, 56, '继续打', P.green, true);
+  drawPixelButton('hunt_ask_yes', bx + 330, by + 214, 250, 56, '确认退出（-10）', '#ff4d6d', false);
+  pText('ESC 等于继续打', W/2, by + 292, 12, P.dim, 'center');
 }
 
 function drawHuntOver(){
   ctx.save();
-  ctx.fillStyle = 'rgba(6,8,14,.84)';
+  ctx.fillStyle = 'rgba(6,8,14,.86)';
   ctx.fillRect(0, 0, W, H);
   ctx.restore();
 
-  pBox(W/2-330, 190, 660, 330, P.panel, true);
-  pCorners(W/2-330, 190, 660, 330, 20, HUNT.win ? '#3ddc84' : '#ff4d6d', 4);
+  var rows = huntBoardRows();
+  var pw = 660, px = W/2 - pw/2;
+  var listH = Math.max(34, rows.length * 26);
+  var phh = Math.min(H - 26, 306 + listH);
+  var py = Math.max(12, Math.round((H - phh) / 2) - 6);
 
-  pText(HUNT.win ? '藏 到 了 最 后' : '被 抓 住 了', W/2, 268, 44,
-        HUNT.win ? '#3ddc84' : '#ff4d6d', 'center');
-  pText(HUNT.win ? 'PROP HUNT · SURVIVED' : 'PROP HUNT · CAUGHT',
-        W/2, 306, 12, P.dim, 'center', true);
+  pBox(px, py, pw, phh, P.panel, true);
+  pCorners(px, py, pw, phh, 20, HUNT.win ? '#3ddc84' : '#ff4d6d', 4);
 
-  var line = HUNT.win
-    ? ('你在这张图上躲了 ' + Math.floor(HUNT.t) + ' 秒，只被抓 ' + HUNT.caught + ' 次')
-    : ('撑了 ' + Math.floor(HUNT.t) + ' 秒，被抓 ' + HUNT.caught + ' 次');
-  pText(line, W/2, 352, 18, P.text, 'center', false);
-  pText('角色：' + (CHARS[HUNT.key] ? CHARS[HUNT.key].name : HUNT.key)
-        + '　地图：' + (HUNT.g && HUNT.g.def ? HUNT.g.def.name : '-'),
-        W/2, 388, 14, P.dim, 'center');
+  pText(HUNT.elim ? '被 淘 汰 了'
+                 : (HUNT.win ? '藏 到 了 最 后'
+                 : (HUNT.role === 'seeker' ? '时 间 到' : '被 抓 住 了')),
+        W/2, py + 54, 38, (HUNT.win && !HUNT.elim) ? '#3ddc84' : '#ff4d6d', 'center');
+  pText('PROP HUNT · ROUND OVER', W/2, py + 84, 11, P.dim, 'center', true);
 
-  drawPixelButton('hunt_again', W/2-330, 440, 310, 58, '再来一局', P.green, true);
-  drawPixelButton('hunt_back',  W/2+20,  440, 310, 58, '回主菜单', P.panelHi, false);
+  var line = (HUNT.role === 'seeker')
+    ? ('这一局抓到 ' + (HUNT.seekerScore || 0) + ' 个')
+    : (HUNT.elim
+        ? ('你撑了 ' + huntDurText(HUNT.t) + ' 后被抓住，进了淘汰区')
+        : ('你在这张图上躲了 ' + huntDurText(HUNT.t) + '，一直没被抓'));
+  pText(line, W/2, py + 118, 17, P.text, 'center');
 
-  if(HUNT.overT > 0.6){
-    pText('Enter 再来一局 · ESC 返回', W/2, 528, 13, P.dim, 'center');
+  var ly = py + 152;
+  pText('本 局 战 绩', px + 26, ly, 12, P.dim, 'left', true);
+  pText('角色 ' + (CHARS[HUNT.key] ? CHARS[HUNT.key].name : HUNT.key)
+        + '　地图 ' + (HUNT.g && HUNT.g.def ? HUNT.g.def.name : '-'),
+        px + pw - 26, ly, 12, P.dim, 'right');
+
+  ly += 18;
+  for(var i=0;i<rows.length;i++){
+    var rr = rows[i], yy = ly + i * 26 + 13;
+    if(i % 2 === 0){
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,.045)';
+      ctx.fillRect(px + 18, yy - 13, pw - 36, 26);
+      ctx.restore();
+    }
+    if(rr.seeker){
+      pText('★', px + 32, yy, 13, '#ff8fa3', 'left');
+      pText(rr.nick + (rr.me ? '（你）' : ''), px + 54, yy, rr.me ? 15 : 14,
+            rr.me ? P.gold : '#ff8fa3', 'left');
+      pText(rr.tag + ' ' + rr.n + ' ' + rr.unit, px + pw - 30, yy, 14, '#ff8fa3', 'right');
+    } else {
+      pText(String(rr.rank), px + 34, yy, 12, P.dim, 'left');
+      pText(rr.nick + (rr.me ? '（你）' : ''), px + 56, yy, rr.me ? 15 : 14,
+            rr.me ? P.gold : P.text, 'left');
+      pText(rr.tag + ' ' + rr.n + ' ' + rr.unit, px + pw - 30, yy, 14,
+            rr.ok ? '#3ddc84' : P.text, 'right');
+    }
   }
+
+  var by = py + phh - 104;
+  drawPixelButton('hunt_again', W/2 - 310, by, 300, 52, '再来一局', P.green, true);
+  drawPixelButton('hunt_back',  W/2 + 10,  by, 300, 52, '回主菜单', P.panelHi, false);
+  if(HUNT.overT > 0.6)
+    pText('Enter 再来一局 · ESC 返回', W/2, by + 80, 12, P.dim, 'center');
 }
 
 /* ============================================================
@@ -4748,7 +5678,8 @@ function drawDiff(){
    ============================================================ */
 function drawOver(){
   var isGaunt = G.mode && G.mode.gauntlet;
-  var win = isGaunt ? (G.gauntIdx >= G.gauntQueue.length) : (G.wins[0] >= G.mode.rounds);
+  var win = G.onlineFight ? (G.wins[0] > G.wins[1])
+    : (isGaunt ? (G.gauntIdx >= G.gauntQueue.length) : (G.wins[0] >= G.mode.rounds));
   var t = G.overT;
   var p = clamp(t/0.35, 0, 1);
   var s = easeOutBack(p);
@@ -4756,7 +5687,7 @@ function drawOver(){
   /* 战绩只记一次（双人不记） */
   if(!G.statsSaved){
     G.statsSaved = true;
-    if(!G.duo) SAVE.record(win, G.players[0].maxCombo, G.foeChar);
+    if(!G.duo && !G.onlineFight) SAVE.record(win, G.players[0].maxCombo, G.foeChar);
   }
 
   ctx.fillStyle = 'rgba(10,10,18,.90)';
@@ -4795,7 +5726,7 @@ function drawOver(){
   /* 统计 */
   var p0 = G.players[0];
   var stats = [
-    ['难度', G.diff ? G.diff.name : '-'],
+    [G.onlineFight ? '对手' : '难度', G.onlineFight ? (G.onlineFoeName || '联机对手') : (G.diff ? G.diff.name : '-')],
     ['最高连击', p0.maxCombo + ' HIT'],
     ['剩余血量', Math.round(p0.hp) + ' / ' + Math.round(p0.def.hpMax * ((G.mode&&G.mode.hpMul)||1))]
   ];
@@ -4807,9 +5738,15 @@ function drawOver(){
   }
 
   if(t > 0.5){
-    drawPixelButton('rematch', W/2-330, 592, 200, 52, '再 打 一 场', P.cyan, false);
-    drawPixelButton('change_char', W/2-104, 592, 200, 52, '换 个 角 色', P.gold, false);
-    drawPixelButton('back_title', W/2+122, 592, 200, 52, '回 主 菜 单', P.pink, false);
+    /* 联机局打完只有一个去处：回大厅。再打一场没有意义（对手在另一台设备上），
+       回主菜单会把人直接踢出联机，两条都别给。 */
+    if(typeof ONL !== 'undefined' && ONL.on){
+      drawPixelButton('back_lobby', W/2-150, 592, 300, 52, '回 大 厅', P.green, false);
+    } else {
+      drawPixelButton('rematch', W/2-330, 592, 200, 52, '再 打 一 场', P.cyan, false);
+      drawPixelButton('change_char', W/2-104, 592, 200, 52, '换 个 角 色', P.gold, false);
+      drawPixelButton('back_title', W/2+122, 592, 200, 52, '回 主 菜 单', P.pink, false);
+    }
   }
 }
 
@@ -4936,6 +5873,12 @@ function render(){
   drawShadow(order[0]); drawShadow(order[1]);
   drawFighter(order[0]);
   drawFighter(order[1]);
+  /* 装扮：金色描边 / 雨中特效（自己 + 联机对面；画在脚下，不要盖住人） */
+  if(typeof ONL !== 'undefined' && ONL.on){
+    if(ONL.equip && ONL.equip.skin) drawEquipSkinAt(p0.x, p0.y, ONL.equip.skin, 1.05, G.t);
+    if(G.onlineFight && G.oppId && ONL.skins && ONL.skins[String(G.oppId)])
+      drawEquipSkinAt(p1.x, p1.y, ONL.skins[String(G.oppId)], 1.05, G.t);
+  }
   drawAttackFx(order[0]);
   drawAttackFx(order[1]);
 
@@ -5114,12 +6057,33 @@ Promise.all(jobs).then(function(){
     on:   QS.get('online') === '1',
     code: (QS.get('code') || '').replace(/\D/g, '').slice(0, 4),
     map:  QS.get('map') || '',
-    nick: QS.get('nick') || ''
+    mode: QS.get('mode') || 'hunt',
+    nick: QS.get('nick') || '',
+    meId: '',          /* 我的玩家 id（收到 me 之后才有） */
+    realName: null,    /* 真实姓名（收到 me 之后才有；null=还不知道，''=没填） */
+    total: 0,          /* 房间一共几个座位 */
+    match: null,       /* 服务端下发的这一局 */
+    started: false,    /* 真正开局了没有 —— 只许由 matchStart 打开 */
+    ready: false,      /* 玩家点过「我准备好了」没有（没点就不许报到开局） */
+    /* ---- T02 真对手 ---- */
+    remote: {},        /* 别人：id -> {x,y,f,m,hp,a,key,nick} */
+    meHp: 100,         /* 我的血：只许服务端改（hit 消息里带下来） */
+    credit: 100,       /* 信誉分：只许服务端改（me / credit 消息里带下来） */
+    equip: { char: '', skin: '' },  /* 商城装上的角色 / 装扮（服务端给） */
+    bag: [],           /* 仓库（服务端给，道具数量以它为准） */
+    skins: {},         /* 这局每个人装的装扮：id -> skin（出生名单里给） */
+    lastSnapAt: 0      /* 上次收到服务端位置包的时间（用来判断对面是不是掉线了） */
   };
 
   var ONLLINK = document.createElement('a');
   ONLLINK.id = 'onlineEntry';
-  ONLLINK.href = 'login.html';
+  /* 已经从「联机大厅」点进来的人不走这条链接（ONL.on 时它藏起来）。
+     没登录 → 先去登录，登录完回游戏主界面（不是被扔到别的页面）；
+     已登录 → 直接进联机大厅跟别人开房间。 */
+  ONLLINK.href = (function(){
+    try { return authToken() ? 'online.html' : 'login.html?next=index.html'; }
+    catch(e){ return 'login.html?next=index.html'; }
+  })();
   ONLLINK.innerHTML = '<b>\u8054</b><span>\u8054\u673a\u5927\u5385</span>';
   document.body.appendChild(ONLLINK);
 
@@ -5127,12 +6091,651 @@ Promise.all(jobs).then(function(){
   if(ONL.on){
     ONLBADGE = document.createElement('div');
     ONLBADGE.id = 'onlineBadge';
-    ONLBADGE.innerHTML = '<b>' + (ONL.code ? '\u623f\u95f4 ' + ONL.code : '\u8054\u673a\u5bf9\u5c40') + '</b>' +
-                         '<span>' + (ONL.nick || '') + '</span>';
     document.body.appendChild(ONLBADGE);
   }
+  /* 联机时多一个「回大厅」：局里随时能走，不用等人把血打光 */
+  var ONLBACK = null;
+  if(ONL.on){
+    ONLBACK = document.createElement('button');
+    ONLBACK.id = 'onlBack';
+    ONLBACK.textContent = '\u56de \u5927 \u5385';
+    ONLBACK.addEventListener('click', function(e){ e.preventDefault(); onlBackToLobby(); });
+    document.body.appendChild(ONLBACK);
+  }
 
-  var onlLinkShown = null, onlBadgeShown = null;
+  /* ============================================================
+     真实姓名强制补填（2026-12-17 晚 用户定）
+     ------------------------------------------------------------
+     规矩：登录着的账号必须填过真实姓名才能启动游戏；
+     没填的（包括老账号）点「点我开始」会被弹框挡住，填好才能开。
+     没登录的纯单机（没有账号）照旧不拦；服务端在开局/联机时还会再拦一次。
+     ============================================================ */
+  (function buildRealUi(){
+    if(document.getElementById('realOv')) return;
+    var d = document.createElement('div');
+    d.id = 'realOv';
+    d.style.cssText = 'position:fixed;inset:0;z-index:330;display:none;align-items:center;justify-content:center;padding:2.4vh 2.4vw;background:rgba(4,3,10,.9);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)';
+    d.innerHTML =
+      '<div style="width:min(460px,92vw);padding:calc(var(--u) * 3.4) calc(var(--u) * 3);text-align:center;background:linear-gradient(180deg,#171029 0%,#0b0914 60%,#120d20 100%);border:.42vh solid #05040a;box-shadow:0 0 0 .42vh #2c2452,0 1.7vh 0 rgba(0,0,0,.55)">' +
+        '<div style="font-size:calc(var(--u) * 3.4);font-weight:900;color:#ffd23f;letter-spacing:.4vh">填 真 实 姓 名</div>' +
+        '<p style="margin:calc(var(--u) * 1.2) 0;font-size:calc(var(--u) * 1.9);line-height:1.8;color:#b9b9cc">现在所有账号都要填真实姓名才能开始游戏，写你的真名（2~20 个字）。</p>' +
+        '<input id="realIn" maxlength="20" placeholder="真实姓名" autocomplete="off" style="width:100%;height:calc(var(--u) * 5.2);border:.25vh solid #2c2c40;outline:none;padding:0 1.2vh;background:#1e1e2a;color:#eaeaf2;font-weight:700;font-size:calc(var(--u) * 2.3);font-family:inherit">' +
+        '<div id="realErr" style="min-height:calc(var(--u) * 2.6);margin:calc(var(--u) * .5) 0;font-size:calc(var(--u) * 1.7);color:#ff8a95"></div>' +
+        '<button id="realOk" type="button" style="width:100%;height:calc(var(--u) * 6);border:0;cursor:pointer;background:#ffd23f;color:#241a00;font-weight:900;font-size:calc(var(--u) * 2.5);font-family:inherit;letter-spacing:.3vh">确 定</button>' +
+      '</div>';
+    document.body.appendChild(d);
+    var ok = document.getElementById('realOk');
+    var inp = document.getElementById('realIn');
+    if(ok) ok.addEventListener('click', function(e){ e.stopPropagation(); realSubmit(); });
+    if(inp) inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); realSubmit(); } });
+    /* 弹窗里的点击别漏到启动页（启动页是整页监听 click / touchstart 的） */
+    d.addEventListener('click', function(e){ e.stopPropagation(); });
+    d.addEventListener('touchstart', function(e){ e.stopPropagation(); }, { passive: true });
+  })();
+  var REAL_RE = /^[\u4e00-\u9fa5A-Za-z\u00b7]{2,20}$/;
+  function realProblem(v){
+    v = String(v == null ? '' : v).trim();
+    if(!v) return '要填真实姓名才能开始游戏';
+    if(/\s/.test(v)) return '真实姓名里不能有空格';
+    if(!REAL_RE.test(v)) return '真实姓名填 2~20 个字（中文或字母）';
+    return '';
+  }
+  function realErrShow(msg){
+    var e = document.getElementById('realErr');
+    if(e) e.textContent = msg || '';
+  }
+  function realAsk(msg){
+    var d = document.getElementById('realOv');
+    if(!d) return;
+    d.style.display = 'flex';
+    realErrShow(msg || '');
+    var ok = document.getElementById('realOk');
+    if(ok) ok.disabled = false;
+    try { UI_LOCK = true; } catch(e){}
+    var inp = document.getElementById('realIn');
+    if(inp) setTimeout(function(){ try { inp.focus(); } catch(e){} }, 60);
+  }
+  function realHide(){
+    var d = document.getElementById('realOv');
+    if(!d) return;
+    d.style.display = 'none';
+    var ok = document.getElementById('realOk');
+    if(ok) ok.disabled = false;
+    /* 公告弹窗还开着的话别把冻结解了 */
+    try { if(!window.__leziBulletinOpen) UI_LOCK = false; } catch(e){}
+  }
+  function realSubmit(){
+    var inp = document.getElementById('realIn');
+    var v = inp ? String(inp.value || '').trim() : '';
+    var bad = realProblem(v);
+    if(bad){ realErrShow(bad); if(inp) try { inp.focus(); } catch(e){} return; }
+    if(!ONLWS || ONLWS.readyState !== 1){ realErrShow('还没连上服务器，稍等一下再点'); return; }
+    var ok = document.getElementById('realOk');
+    if(ok) ok.disabled = true;
+    try { ONLWS.send(JSON.stringify({ t: 'realname/set', realName: v })); }
+    catch(e){ if(ok) ok.disabled = false; }
+  }
+  /* 登录着的号（本地有 token）且没真实姓名 → 拦住启动；没登录的纯单机不管 */
+  function realGateBlocks(){
+    var a = null;
+    try { a = JSON.parse(localStorage.getItem('lezi.auth') || 'null'); } catch(e){ a = null; }
+    if(!a || !a.token) return false;
+    if(ONL.realName != null) return !ONL.realName;
+    return !(a.user && typeof a.user.realName === 'string' && a.user.realName);
+  }
+  /* 回大厅唯一正确姿势：先告诉服务端「我退房了」，再走。
+     不说这一句，服务端会给我留 90 秒座位，大厅里就会挂着一个「对局进行中」的房。 */
+  var onlBacking = false;
+  function onlBackToLobby(){
+    if(onlBacking) return;
+    onlBacking = true;
+    try { if(ONLWS && ONLWS.readyState === 1) ONLWS.send(JSON.stringify({ t: 'leave' })); } catch(e){}
+    ONL.ready = false; ONL.started = false; ONL.match = null;
+    setTimeout(function(){ location.href = 'online.html'; }, 160);
+  }
+  /* 左上角角标：联机 X/N 人（上行）· 我的ID（下行） */
+  function onlBadgePaint(){
+    if(!ONLBADGE) return;
+    var head;
+    if(ONL.match) head = '联机 ' + ONL.match.players.length + '/' + Math.max(ONL.total, ONL.match.players.length) + ' \u4eba';
+    else if(ONL.code) head = '\u623f\u95f4 ' + ONL.code + ' \u00b7 \u7b49\u5f85\u5f00\u5c40';
+    else head = '\u8054\u673a\u5bf9\u5c40';
+    var who = ONL.meId ? '\u6211\u7684ID ' + ONL.meId : (ONL.nick || '');
+    ONLBADGE.innerHTML = '<b>' + head + '</b><span>' + who + '</span>';
+  }
+
+  /* ============================================================
+     金币通道（登录着就一直挂着）
+     ------------------------------------------------------------
+     为什么要有它：管理台在后台给玩家加了金币，玩家这边得当场看见，
+     不然就成了「我发了，他收不到」。这里只干三件事：
+       · 右上角顶一个金币数
+       · 收到 reward 消息就加数 + 飘一行「充值到账 +N」
+       · 断线自己重连（被顶号了就不再抢）
+     完全不碰玩法逻辑。
+     ============================================================ */
+  /* ---------- 进对局时「等对方」的提示条 ---------- */
+  var ONLWAIT = document.createElement('div');
+  ONLWAIT.id = 'onlWait';
+  document.body.appendChild(ONLWAIT);
+  function onlSayWait(txt){
+    ONLWAIT.textContent = txt || '';
+    ONLWAIT.style.display = txt ? 'block' : 'none';
+  }
+  function onlHideWait(){ onlSayWait(''); }
+
+  /* ---------- 进对局前的「准备」界面 ----------
+     为什么要有它：从房间点「开始」就直接掉进对局，玩家根本不知道自己打的是什么。
+     先停在这儿看一眼「什么玩法 / 哪张图 / 几号房」，点「我准备好了」才真的进去。 */
+  var ONLREADY = document.createElement('div');
+  ONLREADY.id = 'onlReady';
+  ONLREADY.innerHTML =
+      '<div class="rdBox">' +
+        '<h3 id="rdTitle"></h3>' +
+        '<p class="rdSub">\u770b\u6e05\u695a\u4e86\u518d\u5f00\u59cb</p>' +
+        '<div class="rdMeta" id="rdMeta"></div>' +
+        '<button id="rdGo">\u6211\u51c6\u5907\u597d\u4e86</button>' +
+      '</div>';
+  document.body.appendChild(ONLREADY);
+
+  function onlReadyPaint(){
+    var md = modeByKey(ONL.mode || 'hunt');
+    var mkKey = KMAPS[ONL.map] ? ONL.map : (G.mapKey || 'city');
+    var mk = KMAPS[mkKey] || { name: mkKey };
+    var tEl = document.getElementById('rdTitle');
+    var mEl = document.getElementById('rdMeta');
+    if(tEl) tEl.textContent = (md && md.name) || '\u5bf9\u5c40';
+    if(mEl){
+      mEl.innerHTML = '<span>\u5730\u56fe\uff1a<b>' + (mk.name || mkKey) + '</b></span>' +
+        (ONL.code ? '<span>\u623f\u95f4\uff1a<b>' + ONL.code + '</b></span>' : '');
+    }
+  }
+  function onlShowReady(){ onlReadyPaint(); ONLREADY.classList.add('on'); }
+  function onlHideReady(){ ONLREADY.classList.remove('on'); }
+
+  var rdGoEl = document.getElementById('rdGo');
+  if(rdGoEl) rdGoEl.addEventListener('click', function(){
+    ONL.ready = true;
+    onlHideReady();
+    if(!ONLWS || ONLWS.readyState !== 1){
+      /* 连不上就别让人进单机 —— 单机那条规矩是「完全连不上才允许」，
+         而且必须明确写出来，不能悄悄自己开一局。 */
+      onlSayWait('\u8fde\u4e0d\u4e0a\u670d\u52a1\u5668\u2026\u2026\u7a0d\u7b49');
+      setTimeout(onlShowReady, 1400);
+      return;
+    }
+    onlSayWait('\u7b49\u5f85\u5bf9\u624b\u8fdb\u5165\u2026');
+    onlEnterMatch();
+    onlArmFallback();
+  });
+
+
+  /* ---------- 开局：只由服务端的 matchStart 打开（不写死在页面加载完） ----------
+     按玩法分派：房间选的是什么玩法，就开什么玩法，不许一律当躲猫猫。 */
+  /* 商城装上的角色优先：没装就用自己选的那个小人 */
+  function onlMyChar(){
+    var base = G.playerChar || 'souyi';
+    var e = (ONL && ONL.equip && ONL.equip.char) || '';
+    if(e && EQUIP_CHAR_MAP[e]) return EQUIP_CHAR_MAP[e];
+    return base;
+  }
+  function onlBeginMatch(){
+    if(ONL.started) return;
+    ONL.started = true;
+    onlHideWait();
+    onlBadgePaint();
+
+    var modeKey = ONL.mode || 'hunt';
+    var mdef = modeByKey(modeKey);
+    var mapKey = (mdef && mdef.mapFixed) ? mdef.mapFixed
+               : (KMAPS[ONL.map] ? ONL.map : (G.mapKey || 'city'));
+
+    if(mdef && mdef.hunt){
+      /* 变物体躲猫猫 */
+      huntStart(onlMyChar(), mapKey);
+      return;
+    }
+    /* 其余 2D 玩法：经典 / 速战 / 无限火力 / 一击必杀 / 突变 → 联机真人对打 */
+    onlFightStart(modeKey, mapKey);
+  }
+  /* ★ 2026-12-16 联机对打开局：对面 = 服务端名单里除我以外的那个真人 */
+  function onlFightStart(modeKey, mapKey){
+    var mp = (ONL.match && ONL.match.players) || [];
+    var meP = null, foeP = null, i, pp;
+    for(i = 0; i < mp.length; i++){
+      pp = mp[i];
+      if(!pp) continue;
+      if(String(pp.id) === String(ONL.meId)) meP = pp;
+      else if(!foeP) foeP = pp;
+    }
+    var myChar = onlMyChar();
+    if(!foeP){
+      /* 对面没进来 / 掉线了：别把人晾在空场，先按单机那样打，说清楚 */
+      G.startMatch(myChar, 2, { mode: modeKey, map: mapKey });
+      coinToastSay('对面掉线了，先按单机打');
+      return;
+    }
+    /* ★ 座位 0 是合法值，不能写 Number(x) || 1（会把 0 吃成 1 → 镜像算反） */
+    var mySeat = (meP && meP.seat != null && isFinite(Number(meP.seat))) ? Number(meP.seat) : 0;
+    var foeSeat = (foeP && foeP.seat != null && isFinite(Number(foeP.seat))) ? Number(foeP.seat) : 1;
+    G.startMatch(myChar, 2, {
+      mode: modeKey, map: mapKey,
+      onlineFoe: {
+        id: foeP.id, char: foeP.char || '', nick: foeP.nick || '对手', skin: foeP.skin || '',
+        hp: Number(foeP.hp) > 0 ? Number(foeP.hp) : 100,
+        right: mySeat > foeSeat
+      }
+    });
+  }
+  function onlFightRestart(){
+    if(!ONL.on || !ONL.match) return;
+    for(var i = 0; i < (ONL.match.players || []).length; i++){
+      var pp = ONL.match.players[i];
+      if(pp && Number(pp.hpMax) > 0) pp.hp = pp.hpMax;
+    }
+    onlFightStart(G.modeKey, G.mapKey);
+  }
+  /* 报到：连上 WS 就把「我进图了」告诉服务端，等人齐一起开。
+     带上自己选的角色，别人才知道按哪个小人画我。 */
+  function onlEnterMatch(){
+    if(!ONL.on || !ONL.code) return;
+    if(!ONLWS || ONLWS.readyState !== 1) return;
+    try {
+      var _ck = onlMyChar();
+      var _md = modeByKey(ONL.mode || 'hunt');
+      var _hp = Math.round(((CHARS[_ck] && CHARS[_ck].hpMax) || 100) * ((_md && _md.hpMul) || 1));
+      ONLWS.send(JSON.stringify({ t: 'enterMatch', code: ONL.code, mode: ONL.mode, key: _ck, hpMax: _hp }));
+    } catch(e){}
+  }
+
+  /* ---------- T02 位置同步：别人的位置 ---------- */
+  function onlApplySnap(list){
+    if(!ONL.started) return;
+    ONL.lastSnapAt = Date.now();
+    /* 开局名单里带着每个人的角色和昵称，第一次见到某人时按这个建卡片 */
+    var meta = {};
+    if(ONL.match && ONL.match.players){
+      for(var i=0;i<ONL.match.players.length;i++){
+        var p = ONL.match.players[i];
+        meta[String(p.id)] = p;
+      }
+    }
+    for(var i=0;i<list.length;i++){
+      var s = list[i];
+      if(!s || String(s.i) === String(ONL.meId)) continue;   /* 自己那条跳过 */
+      var id = String(s.i);
+      var r = ONL.remote[id];
+      var m0 = meta[id] || {};
+      if(!r){
+        /* 第一次见到：位置直接对齐，免得从 (0,0) 飞过来 */
+        var _k0 = (m0.char && KCHARS[m0.char]) ? m0.char : 'souyi';
+        ONL.remote[id] = {
+          x: s.x, y: s.y, tx: s.x, ty: s.y,
+          f: s.f || 0, m: s.m || '', c: s.c === 1,
+          hp: (s.h == null ? 100 : s.h), a: s.a !== 0,
+          key: _k0, nick: m0.nick || ''
+        };
+      } else {
+        r.tx = s.x; r.ty = s.y;          /* 目标点，渲染时慢慢追过去，别一帧一跳 */
+        r.f = s.f || 0;
+        r.m = s.m || '';
+        r.c = s.c === 1;
+        r.hp = (s.h == null ? 100 : s.h);
+        r.a = s.a !== 0;
+        if(m0.char && KCHARS[m0.char]) r.key = m0.char;
+        if(m0.nick) r.nick = m0.nick;
+      }
+    }
+    /* 服务端名单里已经没有的人（退房 / 断线超时）清掉 */
+    for(var rid in ONL.remote){
+      var ok = false;
+      for(var k=0;k<list.length;k++) if(list[k] && String(list[k].i) === rid){ ok = true; break; }
+      if(!ok) delete ONL.remote[rid];
+    }
+  }
+  /* ---------- 联机对打：位置同步 + 出手 ----------
+     横版对打的世界坐标：座位靠左的站左边（x 小）、靠右的站右边。
+     每台设备上「自己」都画在左边，所以对面要按屏幕镜像一下（x → W-x，朝向取反）。 */
+  function onlSyncFight(dt){
+    if(!G.onlineFight || !G.oppId || !G.players || G.players.length < 2) return;
+    var rr = (ONL.remote && ONL.remote[G.oppId]) || null;
+    var b = G.players[1];
+    if(!rr || !b) return;
+    /* ★ 对打里 onlSmoothRemote 不跑（那只在躲猫猫里跑），所以取最新的目标点 rr.tx，
+       不能取 rr.x（那是最初出生点，永远不动 → 对面像钉在原地） */
+    var rrx = (rr.tx != null) ? rr.tx : rr.x;
+    rr.x = rrx;
+    var tx = G.onlRight ? (W - rrx) : rrx;
+    var tf = G.onlRight ? -rr.f : rr.f;
+    if(b.state !== 'ko'){
+      b.x += (tx - b.x) * 0.5;
+      if(Math.abs(tx - b.x) < 0.6) b.x = tx;
+      if(b.state !== 'attack' && tf) b.facing = tf;
+      if(!isFinite(b.hp) || Math.abs(b.hp - rr.hp) > 0.01) b.hp = rr.hp;
+      if(rr.hp <= 0 || !rr.a){
+        b.hp = 0; b.state = 'ko'; b.koT = 0; b.dead = true;
+        G.onKO(b);
+      }
+    }
+    b.y = GROUND; b.vy = 0;
+  }
+  /* 我出手碰到对面：伤害按角色/招式/模式倍率算好发给服务端，命不命中它说了算 */
+  function onlFightAttack(f, move){
+    if(!G.onlineFight || !G.oppId) return;
+    if(G.phase !== 'play') return;
+    var def = (f && (f.def || CHARS[f.key])) || {};
+    var base = (move === 'light') ? (def.lightDmg || 5)
+             : (move === 'heavy') ? (def.heavyDmg || 10)
+             : (def.ultDmg || 20);
+    var mul = (G.mode && G.mode.dmgMul) || 1;
+    var dmg = Math.round(base * mul * 10) / 10;
+    if(dmg < 1) dmg = 1;
+    var range = 110 * (def.rangeMul || 1) + 40;
+    try {
+      ONLWS.send(JSON.stringify({ t: 'attack', to: G.oppId, move: move || 'light', dmg: dmg, range: range }));
+    } catch(e){}
+  }
+
+  /* 每帧把远端位置往目标点追一点，看起来才是「滑过去」而不是「跳过去」 */
+  function onlSmoothRemote(dt){
+    var k = 1 - Math.pow(0.00002, dt);
+    for(var id in ONL.remote){
+      var r = ONL.remote[id];
+      r.x += (r.tx - r.x) * k;
+      r.y += (r.ty - r.y) * k;
+    }
+  }
+  /* 对局里有人用了道具（服务端扣完数量后广播出来）：
+     烟雾弹 → 在用的地方放一团烟（谁都看得见）；加速鞋 → 用的人 3 秒跑得快。 */
+  function onlItemUsed(m){
+    if(!m || !m.goodsId) return;
+    var mine = String(m.by) === String(ONL.meId);
+    if(mine && ONL.bag && ONL.bag.length){
+      /* 自己用的：仓库里的剩余数量按服务端报的改 */
+      var left = Number(m.left) || 0;
+      for(var i = 0; i < ONL.bag.length; i++){
+        if(ONL.bag[i] && ONL.bag[i].id === m.goodsId){ ONL.bag[i].count = left; break; }
+      }
+    }
+    if(G.scene === 'hunt' && HUNT.on && !HUNT.over){
+      if(m.goodsId === 'prop_smoke'){
+        HUNT.fx.push({ kind: 'smoke', x: (Number(m.x) || 0), y: (Number(m.y) || 0), t: 6.5, max: 6.5 });
+        if(mine){ HUNT.hint = '放了烟雾弹，6 秒后散'; HUNT.hintT = 1.6; }
+      } else if(m.goodsId === 'prop_speed'){
+        if(mine){ HUNT.speedT = 3; HUNT.hint = '加速鞋生效：3 秒内跑得更快'; HUNT.hintT = 1.6; }
+      }
+      try { SFX.sel(); } catch(e){}
+    }
+  }
+
+  /* 服务端说「打中了」：按它给的数字扣血，本地不自己算。
+     躲猫猫里没有血条，所以打到人只做提示；对战模式下血条会自动跟着变。 */
+  function onlOnHit(m){
+    if(G.onlineFight && G.players && G.players.length >= 2){
+      var _meHit = String(m.to) === String(ONL.meId);
+      var _f = _meHit ? G.players[0] : G.players[1];
+      if(_f){
+        _f.hp = (typeof m.hp === 'number') ? m.hp : Math.max(0, _f.hp - (m.dmg || 0));
+        _f.flash = 1; _f.hurtShake = 1;
+        _f.vx = (_meHit ? 1 : -1) * 150;
+        if(_f.hp > 0 && _f.state !== 'ko'){ _f.state = 'hit'; _f.hitstun = 0.16; _f.blocking = false; }
+        G.addFloatText(_f.x, _f.y - 240, '-' + (m.dmg || 0), _meHit ? '#ff8fa3' : '#fff', 0.75);
+        G.spawnSparks(_f.x, _f.y - 160, '#ffe9a8', 12, 'hit');
+        G.hitstop = 0.045; G.shakeT = 0.14; G.shakeMag = 7;
+        try { SFX.punch(); } catch(e){}
+        if(_f.hp <= 0 && _f.state !== 'ko'){ _f.hp = 0; _f.state = 'ko'; _f.koT = 0; _f.dead = true; G.onKO(_f); }
+      }
+      return;
+    }
+    if(String(m.to) === String(ONL.meId)){
+      ONL.meHp = (typeof m.hp === 'number') ? m.hp : Math.max(0, ONL.meHp - (m.dmg || 0));
+      if(typeof HUNT !== 'undefined' && HUNT.on){ HUNT.flashT = 0.45; }
+      try { if(SFX && SFX.ko) SFX.ko(); } catch(e){ }
+      if(G.scene === 'hunt' && HUNT.on && !HUNT.over){
+        HUNT.hint = '被打中！还剩 ' + ONL.meHp + ' 血'; HUNT.hintT = 1.1;
+      }
+    } else {
+      var r2 = ONL.remote[String(m.to)];
+      if(r2){ r2.hp = (typeof m.hp === 'number') ? m.hp : r2.hp; }
+      if(G.scene === 'hunt' && HUNT.on && !HUNT.over){
+        HUNT.hint = '打中！他现在剩 ' + (m.hp | 0) + ' 血'; HUNT.hintT = 0.9;
+      }
+    }
+  }
+  function onlMeDown(){
+    ONL.meHp = 0;
+    if(G.scene === 'hunt' && HUNT.on && !HUNT.over){
+      HUNT.hint = '你被打倒了'; HUNT.hintT = 2.2;
+      HUNT.flashT = 0.6;
+    }
+  }
+
+  /* 每 100ms 把「我在哪」报给服务端（10Hz，够顺了，也不浪费流量） */
+  function onlPushMyPos(){
+    if(!ONL.on || !ONL.started) return;
+    if(!ONLWS || ONLWS.readyState !== 1) return;
+    /* 联机对打：每 100ms 报「我站哪、朝哪」（报世界坐标：座位靠左的站左边） */
+    if(G.scene === 'fight' && G.onlineFight && G.players && G.players[0]){
+      var fme = G.players[0];
+      var fwx = G.onlRight ? (W - fme.x) : fme.x;
+      var fwf = G.onlRight ? -fme.facing : fme.facing;
+      try { ONLWS.send(JSON.stringify({ t:'input', x: Math.round(fwx), y: Math.round(fme.y), f: fwf })); } catch(e){}
+      return;
+    }
+    if(G.scene !== 'hunt' || !HUNT.on || HUNT.over) return;
+    try {
+      ONLWS.send(JSON.stringify({
+        t: 'input',
+        x: Math.round(HUNT.px), y: Math.round(HUNT.py),
+        f: HUNT.face, morph: HUNT.morph || ''
+      }));
+    } catch(e){}
+  }
+  setInterval(onlPushMyPos, 100);
+  /* 兜底：只有「根本没连上服务器」才自己开。连上了就必须等服务端开局，
+     免得两个人各开各的——那就是现在这个 bug 本身。 */
+  var onlFallbackT = null;
+  function onlArmFallback(){
+    if(onlFallbackT) return;
+    onlFallbackT = setTimeout(function(){
+      onlFallbackT = null;
+      if(ONL.started) return;
+      if(!ONLWS || ONLWS.readyState !== 1){
+        onlSayWait('\u8fde\u4e0d\u4e0a\u670d\u52a1\u5668 \u2014\u2014 \u5148\u81ea\u5df1\u5f00');
+        setTimeout(function(){ onlBeginMatch(); }, 1200);
+      } else {
+        onlArmFallback();          /* 连上了就继续等，服务端最多等 15 秒 */
+      }
+    }, 8000);
+  }
+
+  var COINPILL = document.createElement('div');
+  COINPILL.id = 'coinPill';
+  COINPILL.innerHTML = '<i></i><span id="coinNum">0</span>';
+  document.body.appendChild(COINPILL);
+
+  var COINTOAST = document.createElement('div');
+  COINTOAST.id = 'coinToast';
+  document.body.appendChild(COINTOAST);
+
+  var ONLWS = null, ONLCOINS = 0, ONLWS_TRIES = 0, ONLWS_DEAD = false;
+
+  function coinPaint(){
+    var n = document.getElementById('coinNum');
+    if(n) n.textContent = String(ONLCOINS);
+    COINPILL.style.display = 'flex';
+  }
+  function coinToastSay(txt){
+    COINTOAST.textContent = txt;
+    COINTOAST.style.display = 'block';
+    clearTimeout(COINTOAST._t);
+    COINTOAST._t = setTimeout(function(){ COINTOAST.style.display = 'none'; }, 2800);
+  }
+  function authToken(){
+    try { var a = JSON.parse(localStorage.getItem('lezi.auth') || 'null'); return a && a.token; }
+    catch(e){ return null; }
+  }
+  function onlConnect(){
+    if(ONLWS_DEAD) return;
+    var token = authToken();
+    /* 没登录、或者双击本地文件打开的，就没有联机服务可连，干脆不显示金币 */
+    if(!token || !location.host) return;
+    try { ONLWS = new WebSocket(((location.protocol === 'https:') ? 'wss://' : 'ws://') + location.host + '/ws?token=' + encodeURIComponent(token)); }
+    catch(e){ return; }
+    ONLWS.onopen = function(){
+      ONLWS_TRIES = 0;
+      /* 只有已经点过「我准备好了」才自动去报到；
+         还没点就老实停在准备界面，别把人直接塞进对局。 */
+      if(ONL.ready) onlEnterMatch();
+    };
+    ONLWS.onmessage = function(ev){
+      var m; try { m = JSON.parse(ev.data); } catch(e){ return; }
+      if(m.t === 'me' && m.user){
+        ONLCOINS = m.user.coins || 0;
+        ONL.meId = m.user.id || '';
+        ONL.realName = String(m.user.realName || '');
+        if(typeof m.user.credit === 'number') ONL.credit = m.user.credit;
+        if(m.user.equip) ONL.equip = { char: m.user.equip.char || '', skin: m.user.equip.skin || '' };
+        onlBadgePaint();
+        coinPaint();
+        /* 2026-12-17 晚：登录着的号没填真实姓名 → 弹框挡住，不填不能启动游戏 */
+        if(ONL.realName) realHide(); else if(!ONL.started) realAsk('');
+      } else if(m.t === 'needReal'){
+        realAsk(m.msg || '先填真实姓名才能开始游戏');
+      } else if(m.t === 'realname/ok'){
+        ONL.realName = String(m.realName || '');
+        realHide();
+        coinToastSay('真实姓名填好了，可以开始游戏了');
+      } else if(m.t === 'realname/bad'){
+        realErrShow(m.msg || '真实姓名填 2~20 个字（中文或字母）');
+        var _rok = document.getElementById('realOk'); if(_rok) _rok.disabled = false;
+      } else if(m.t === 'credit'){
+        /* 信誉分变了：只认服务端报的数 */
+        if(typeof m.credit === 'number'){
+          var _cb = ONL.credit;
+          ONL.credit = m.credit;
+          if(m.credit < _cb) coinToastSay('信誉分 ' + m.credit + '（' + (m.credit - _cb) + '）');
+        }
+      } else if(m.t === 'bag/list'){
+        ONL.bag = m.list || [];
+        if(m.equip) ONL.equip = { char: m.equip.char || '', skin: m.equip.skin || '' };
+      } else if(m.t === 'item/used'){
+        onlItemUsed(m);
+      } else if(m.t === 'item/none'){
+        coinToastSay(m.msg || '仓库里没有这个道具了，去商城买');
+      } else if(m.t === 'hunt/quitOk'){
+        /* 服务端认了这次弃赛，才真的走人 */
+        if(typeof m.credit === 'number') ONL.credit = m.credit;
+        if(m.drop > 0) coinToastSay('弃赛，信誉分 -' + m.drop + '（现在 ' + m.credit + '）');
+        if(HUNT.quitSent) huntExitNow();
+      } else if(m.t === 'hunt/left'){
+        if(G.scene === 'hunt' && m.nick){
+          HUNT.hint = (m.nick || '有人') + ' 退出这一局了';
+          HUNT.hintT = 2.2;
+        }
+      } else if(m.t === 'matchWait'){
+        ONL.total = Number(m.total) || 0;
+        if(!ONL.started) onlSayWait('等待对手进入（' + (Number(m.n) || 0) + '/' + ONL.total + '）');
+        onlBadgePaint();
+      } else if(m.t === 'matchStart' && m.match){
+        ONL.match = m.match;
+        ONL.total = Math.max(ONL.total, m.match.players.length);
+        ONL.skins = {};
+        for(var _si = 0; _si < (m.match.players || []).length; _si++){
+          var _sp0 = m.match.players[_si];
+          if(_sp0 && _sp0.id != null) ONL.skins[String(_sp0.id)] = _sp0.skin || '';
+        }
+        onlBeginMatch();
+      } else if(m.t === 'snapshot' && m.p){
+        /* 服务端每 50ms 发一次所有人的位置。别人的位置以这个为准，
+           我自己那条直接跳过 —— 我本地在跑，被服务端拉回去会一顿一顿的。 */
+        onlApplySnap(m.p);
+      } else if(m.t === 'hit'){
+        /* 谁打了谁、掉多少血 —— 完全按服务端说的来，本地不自己算 */
+        onlOnHit(m);
+      } else if(m.t === 'down'){
+        if(G.onlineFight && G.players && G.players.length >= 2){
+          var _li = (String(m.id) === String(ONL.meId)) ? 0 : 1;
+          var _lf = G.players[_li];
+          if(_lf && _lf.state !== 'ko'){
+            _lf.hp = 0; _lf.state = 'ko'; _lf.koT = 0; _lf.dead = true;
+            _lf.vx = (_li === 0 ? -1 : 1) * 160;
+            G.onKO(_lf);
+          }
+          return;
+        }
+        /* 有人倒下了 */
+        if(String(m.id) === String(ONL.meId)){ onlMeDown(); }
+        else {
+          var rr = ONL.remote[String(m.id)];
+          if(rr){ rr.a = false; rr.hp = 0; }
+        }
+      } else if(m.t === 'atk'){
+        /* 对面出手了：本地把对面的动作演出来（命中另有 hit 消息） */
+        if(G.onlineFight && G.players && G.players[1] && String(m.by) === String(G.oppId)){
+          var _rb = G.players[1];
+          if(_rb.state !== 'ko' && _rb.state !== 'hit'){
+            var _mv = (m.move === 'heavy' || m.move === 'ult') ? m.move : 'light';
+            _rb.state = 'attack'; _rb.move = _mv; _rb.moveT = 0; _rb.hitDone = true;
+          }
+        }
+      } else if(m.t === 'fight/restart'){
+        onlFightRestart();
+      } else if(m.t === 'miss'){
+        /* 自己打空了 —— 只做手感反馈，不改任何数据 */
+        if(G.scene === 'hunt'){ HUNT.hint = '打空了'; HUNT.hintT = 0.6; }
+      } else if(m.t === 'hunt/caught'){
+        /* 服务端说「这个人被抓了」。抓的是我 → 掉一条命；抓的是别人 → 我这边记一笔 */
+        if(HUNT.on && !HUNT.over){
+          /* 记到本局榜上：谁被抓了几次（结算页要用） */
+          if(m.id != null){
+            if(!HUNT.hitLog) HUNT.hitLog = {};
+            var _hk = String(m.id);
+            HUNT.hitLog[_hk] = (HUNT.hitLog[_hk] || 0) + 1;
+          }
+          if(typeof m.score === 'number') HUNT.seekerScore = m.score;
+          if(String(m.id) === String(ONL.meId)){
+            /* ★ 2026-12-17 用户定：被抓一次就淘汰 —— 不再「掉一条命、原地重生」，
+               直接送去「淘汰区」（地图最下面那条马路），在里面还能走动，等这一局结束。 */
+            onlEliminate();
+          } else if(HUNT.role === 'seeker'){
+            if(!HUNT.caughtIds) HUNT.caughtIds = {};
+            HUNT.caughtIds[String(m.id)] = 1;
+          }
+        }
+        return;
+      } else if(m.t === 'hunt/end'){
+        if(HUNT.on && !HUNT.over){
+          HUNT.over = true;
+          /* 服务端说谁赢就是谁赢：抓捕者赢 = 抓到全部；躲的人赢 = 撑满 5 分钟 */
+          HUNT.win = (HUNT.role === 'seeker') ? (m.winner === 'seeker') : (m.winner === 'hider');
+          if(HUNT.elim) HUNT.win = false;      /* 被淘汰了就不能算「藏到了最后」 */
+          HUNT.overT = 0;
+        }
+        return;
+      } else if(m.t === 'matchFail'){
+        /* 房间没了 / 不在房里：别让人干等，说清楚再自己开 */
+        onlSayWait((m.msg || '进不去这一局'));
+        setTimeout(function(){ onlBeginMatch(); }, 2000);
+      } else if(m.t === 'reward'){
+        ONLCOINS = (typeof m.balance === 'number') ? m.balance : (ONLCOINS + (m.amount || 0));
+        coinPaint();
+        coinToastSay('\u5145\u503c\u5230\u8d26 +' + (m.amount || 0) + ' \u91d1\u5e01');
+      } else if(m.t === 'kicked'){
+        ONLWS_DEAD = true;                       /* 这个号在别处开了，别在这儿抢回来 */
+        try { ONLWS.close(); } catch(e){}
+      }
+    };
+    ONLWS.onclose = function(){
+      ONLWS = null;
+      if(ONLWS_DEAD) return;
+      ONLWS_TRIES++;
+      if(ONLWS_TRIES <= 8) setTimeout(onlConnect, 1500 + ONLWS_TRIES * 1200);
+    };
+  }
+  onlConnect();
+
+  var onlLinkShown = null, onlBadgeShown = null, onlBackShown = null;
   function syncOnlineEntry(){
     var wantLink = (G.scene === 'title') && !ONL.on;
     if(wantLink !== onlLinkShown){
@@ -5146,25 +6749,44 @@ Promise.all(jobs).then(function(){
         ONLBADGE.style.display = wantBadge ? 'flex' : 'none';
       }
     }
+    if(ONLBACK){
+      var wantBack = !!(ONL.on && ONL.started);
+      if(wantBack !== onlBackShown){
+        onlBackShown = wantBack;
+        ONLBACK.style.display = wantBack ? 'flex' : 'none';
+      }
+    }
   }
 
-  /* 房间开局：等启动页点掉 + 贴图加载完，再按约定地图直接进屋 */
+  /* 进对局：启动页点掉 + 贴图齐了 → 向服务端报到 → 等服务端发 matchStart 才开局
+     （以前这里是直接 huntStart，所以两个人各开各的，等于不在同一局） */
   if(ONL.on){
-    var onlMap = KMAPS[ONL.map] ? ONL.map : 'city';
-    var onlEntered = false;
-    var onlTry = function(tries){
-      if(onlEntered) return;
+    /* 联机是从大厅点「开始游戏」进来的，玩家不该再点一次「点我开始」。
+       这里替他把启动页收掉（不请求全屏，免得被浏览器的免打扰策略拦下）。
+       不收的话：逻辑已经开局了，但屏幕还停在启动页，玩家什么都看不见。 */
+    var bootElOnl = document.getElementById('boot');
+    if(bootElOnl && !bootElOnl.classList.contains('hide')){
+      try { bootElOnl.classList.add('hide'); } catch(e){}
+      setTimeout(function(){ try { bootElOnl.style.display = 'none'; } catch(e){} }, 360);
+    }
+    onlBadgePaint();
+    onlSayWait('等待对手进入…');
+    var onlTries = 0;
+    var onlGo = function(){
+      if(ONL.started) return;
       var bootEl = document.getElementById('boot');
       var bootGone = !bootEl || bootEl.classList.contains('hide') || bootEl.style.display === 'none';
       /* 最多等 15 秒（贴图万一挂了，也不能一直干等） */
-      if((bootGone && KIMG.ok >= 5) || tries > 75){
-        onlEntered = true;
-        huntStart(G.playerChar || 'souyi', onlMap);
+      if(!((bootGone && KIMG.ok >= 5) || onlTries > 75)){
+        onlTries++;
+        setTimeout(onlGo, 200);
         return;
       }
-      setTimeout(function(){ onlTry(tries + 1); }, 200);
+      /* 贴图都到位了，先给他看「准备」界面；点按钮才真的去报到开局。
+         （以前这里直接 onlEnterMatch，所以一进页面就掉进对局，啥也没看清） */
+      onlShowReady();
     };
-    setTimeout(function(){ onlTry(0); }, 200);
+    setTimeout(onlGo, 200);
   }
 
 
@@ -5364,7 +6986,7 @@ Promise.all(jobs).then(function(){
     }
     mk += '</div>';
   }
-  mk += '<div id="morphBtn">变身</div>';
+  mk += '<div id="morphBtn">变身</div><div id="scanBtn">扫描</div><div id="catchBtn">抓</div><div id="itemBtn">道具</div>';
   mk += '<div id="pauseBtn">II</div>';
   pad.innerHTML = mk;
   wrap.appendChild(pad);
@@ -5375,6 +6997,9 @@ Promise.all(jobs).then(function(){
 
   var pauseBtn = pad.querySelector('#pauseBtn');
   var morphBtn = pad.querySelector('#morphBtn');
+  var scanBtn  = pad.querySelector('#scanBtn');
+  var catchBtn = pad.querySelector('#catchBtn');
+  var itemBtn = pad.querySelector('#itemBtn');
 
   function mkOwner(id){
     /* downKey 只给躲猫猫用：对打里摇杆没有「下」，俯视躲猫猫要能往下走 */
@@ -5509,17 +7134,53 @@ Promise.all(jobs).then(function(){
         }
       }
 
-      /* 躲猫猫的变身键：画在 canvas 里那个太小又难点，这里给拇指区一个大的 */
+      /* 躲猫猫右下角那个大键：躲的人是「变身」，抓捕者是「冲刺」；抓捕者上方再加「扫描」 */
       if(hunt){
         var mr = relRect(morphBtn);
         var mdx = p.x - (mr.x + mr.w / 2), mdy = p.y - (mr.y + mr.h / 2);
         if(mdx * mdx + mdy * mdy <= Math.pow(mr.w * 0.62, 2)){
           morphBtn.classList.add('down');
           setTimeout(function(){ morphBtn.classList.remove('down'); }, 140);
-          huntToggleMorph();
+          if(HUNT.role === 'seeker') huntDash(); else huntToggleMorph();
           handled = true;
           e.preventDefault();
           continue;
+        }
+        if(scanBtn && HUNT.role === 'seeker' && scanBtn.style.display !== 'none'){
+          var sr2 = relRect(scanBtn);
+          var sdx = p.x - (sr2.x + sr2.w / 2), sdy = p.y - (sr2.y + sr2.h / 2);
+          if(sdx * sdx + sdy * sdy <= Math.pow(sr2.w * 0.62, 2)){
+            scanBtn.classList.add('down');
+            setTimeout(function(){ scanBtn.classList.remove('down'); }, 140);
+            huntScan();
+            handled = true;
+            e.preventDefault();
+            continue;
+          }
+        }
+        if(catchBtn && HUNT.role === 'seeker' && catchBtn.style.display !== 'none'){
+          var cr2 = relRect(catchBtn);
+          var cdx = p.x - (cr2.x + cr2.w / 2), cdy = p.y - (cr2.y + cr2.h / 2);
+          if(cdx * cdx + cdy * cdy <= Math.pow(cr2.w * 0.62, 2)){
+            catchBtn.classList.add('down');
+            setTimeout(function(){ catchBtn.classList.remove('down'); }, 140);
+            huntTryCatch();
+            handled = true;
+            e.preventDefault();
+            continue;
+          }
+        }
+        if(itemBtn){
+          var ir2 = relRect(itemBtn);
+          var idx2 = p.x - (ir2.x + ir2.w / 2), idy2 = p.y - (ir2.y + ir2.h / 2);
+          if(idx2 * idx2 + idy2 * idy2 <= Math.pow(ir2.w * 0.62, 2)){
+            itemBtn.classList.add('down');
+            setTimeout(function(){ itemBtn.classList.remove('down'); }, 140);
+            huntItemMenuToggle();
+            handled = true;
+            e.preventDefault();
+            continue;
+          }
         }
       }
 
@@ -5633,6 +7294,8 @@ Promise.all(jobs).then(function(){
 
     setCls(pad, 'on', f || isHunt());
     setCls(pad, 'hunt', isHunt());
+    setCls(pad, 'seeker', isHunt() && HUNT.role === 'seeker');
+    setCls(catchBtn, 'near', isHunt() && HUNT.role === 'seeker' && !!HUNT.nearId);
     setCls(pad, 'duo', G.modeKey === 'duo');
     setCls(pad, 'solo', G.modeKey !== 'duo');
     setCls(pad, 'desk', !isTouch);
@@ -5678,6 +7341,12 @@ Promise.all(jobs).then(function(){
     var gone = false;
     var bootGo = function(ev){
       if(gone) return;
+      /* 2026-12-17 晚 用户定：登录着的号没填真实姓名，不能启动游戏 */
+      if(realGateBlocks()){
+        if(ev && ev.cancelable) ev.preventDefault();
+        realAsk('要填真实姓名才能开始游戏');
+        return;
+      }
       gone = true;
       if(ev && ev.cancelable) ev.preventDefault();
       boot.classList.add('hide');
@@ -5778,7 +7447,9 @@ Promise.all(jobs).then(function(){
     hunt:function(){
       var hu = HUNT.hunter || {};
       return { on:HUNT.on, scene:G.scene, t:+HUNT.t.toFixed(2), dur:HUNT.dur,
-               lives:HUNT.lives, map:HUNT.mapKey, mapName:(HUNT.mapDef ? HUNT.mapDef.name : ''),
+               lives:HUNT.lives, livesMax:HUNT.livesMax,
+               askQuit:!!HUNT.askQuit, role:HUNT.role || 'hider',
+               map:HUNT.mapKey, mapName:(HUNT.mapDef ? HUNT.mapDef.name : ''),
                layout:(HUNT.mapDef ? HUNT.mapDef.layout : ''),
                morph:HUNT.morph, sus:+HUNT.sus.toFixed(3), props:HUNT.props.length,
                px:Math.round(HUNT.px), py:Math.round(HUNT.py),
@@ -5790,7 +7461,7 @@ Promise.all(jobs).then(function(){
                solids:(HUNT.g ? HUNT.g.solid.reduce(function(a, b){ return a + b; }, 0) : 0),
                hx:Math.round(hu.x || 0), hy:Math.round(hu.y || 0), hstate:(hu.state || ''),
                imgs:KIMG.ok,
-               over:HUNT.over, win:HUNT.win, caught:HUNT.caught, key:HUNT.key };
+               elim:!!HUNT.elim, over:HUNT.over, win:HUNT.win, caught:HUNT.caught, key:HUNT.key };
     },
     huntMaps:function(){
       var out = [], ks = ['city', 'town', 'farm', 'dungeon'];
@@ -5812,6 +7483,16 @@ Promise.all(jobs).then(function(){
       }
       return out;
     },
+    /* 第一个「实心可变身物件」的正中心 —— 给「反向自检」用：
+       把玩家故意塞进这个点，必须被判成不能站，才能证明卡死检查真的有效。 */
+    huntFirstSolidProp:function(){
+      for(var i=0;i<HUNT.props.length;i++){
+        var p = HUNT.props[i];
+        if(p.solid) return { id:p.id, kind:p.kind, name:p.name,
+          px:(p.c + p.w/2)*KT, py:(p.r + p.h/2)*KT };
+      }
+      return null;
+    },
     huntStart:function(k, m){ huntStart(k || 'souyi', m || null); return HUNT.mapKey; },
     huntPick:function(ck, idx){
       huntStartPick(ck || 'souyi');
@@ -5821,9 +7502,19 @@ Promise.all(jobs).then(function(){
     huntNear:function(){
       var nb = huntNearest();
       if(!nb.prop) return -1;
+      /* ★ 这里以前把人塞进物件正中心，等于每次测试都把玩家钉在实心格子里，
+         所以"变身之后动不了"的 bug 一直测不出来。改成「站到物件旁边」。 */
+      var before = Math.round(nb.d);
       HUNT.px = (nb.prop.c + nb.prop.w/2) * KT;
       HUNT.py = (nb.prop.r + nb.prop.h/2) * KT;
-      return Math.round(nb.d);
+      huntEscapeProp(nb.prop.id);
+      return before;
+    },
+    huntCanStandAt:function(x, y){ return huntCanStand(x, y, 6); },
+    huntWhere:function(){
+      return { px:Math.round(HUNT.px), py:Math.round(HUNT.py),
+               morph:HUNT.morph, morphedId:HUNT.morphedId,
+               canStand:huntCanStand(HUNT.px, HUNT.py, 6) };
     },
     huntNearestInfo:function(){
       var nb = huntNearest();

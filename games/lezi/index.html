@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>乐子大乱斗 · 摸金</title>
+<script>(function(){try{var t=localStorage.getItem('goba-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<link rel="icon" href="../../assets/img/favicon.png">
+<style>
+:root{
+  --y:#FFC83D; --y-ink:#3A2A00; --b:#1D5BFF; --b-ink:#FFFFFF;
+  --r:14px; --maxw:920px;
+  --font:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+html[data-theme="dark"]{
+  --bg:#060A14; --bg-2:#0C1424; --card:#0F1829; --line:#1B2941;
+  --text:#E9F0FB; --muted:#93A3BC;
+}
+html[data-theme="light"]{
+  --bg:#FFFFFF; --bg-2:#F3F6FC; --card:#FFFFFF; --line:#E3E9F4;
+  --text:#0B1626; --muted:#5B6A80;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.7}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+header{padding:18px 0;border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between}
+header a.back{color:var(--muted);font-size:14px}
+.hero{padding:44px 0 10px}
+.hero .en{font-size:12px;letter-spacing:.3em;color:var(--muted);font-weight:700}
+.hero h1{margin:6px 0 10px;font-size:clamp(30px,6vw,46px);line-height:1.15;font-weight:900;color:var(--y);text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.hero p{margin:0 0 26px;color:var(--muted);font-size:15px}
+.hero .cover{width:100%;max-width:620px;border-radius:var(--r);border:1px solid var(--line);display:block;margin:0 0 26px}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-block;padding:12px 22px;border-radius:10px;font-weight:800;font-size:15px;border:0;cursor:pointer;text-align:center}
+.btn-y{background:var(--y);color:var(--y-ink)}
+.btn-b{background:var(--b);color:var(--b-ink)}
+.btn-o{background:transparent;border:1px solid var(--line);color:var(--text)}
+.rows{margin-top:34px;display:grid;gap:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 20px}
+.row .t{font-weight:800}
+.row .d{font-size:13px;color:var(--muted)}
+.note{margin:26px 0 60px;font-size:13px;color:var(--muted);line-height:1.9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="back" href="../../index.html">← 回官网首页</a>
+    <span style="font-size:13px;color:var(--muted)">乐子大乱斗 · 摸金</span>
+  </div>
+</header>
+<div class="wrap">
+  <div class="hero">
+    <div class="en">LEZI RUMBLE</div>
+    <h1>乐子大乱斗</h1>
+    <p>八个人，一个擂台，谁都别想走。手机横屏、电脑窗口都能玩。</p>
+    <div class="btns">
+      <a class="btn btn-y" href="http://175.178.163.62/games/lezi/mojin/index.html" target="_blank" rel="noopener">直接玩（网页版）</a>
+      <a class="btn btn-b" href="../../dl/windows/乐子大乱斗.exe" download>下载 Windows 版（.exe）</a>
+      <a class="btn btn-o" href="../../dl/index.html">全部下载方式</a>
+    </div>
+  </div>
+
+  <div class="rows">
+    <div class="row">
+      <div>
+        <div class="t">Windows 客户端 · 不用解压</div>
+        <div class="d">双击就开，桌面是手绘角色图标；每次打开都是最新版。</div>
+      </div>
+      <a class="btn btn-b" href="../../dl/windows/乐子大乱斗.exe" download>下载 .exe</a>
+    </div>
+    <div class="row">
+      <div>
+        <div class="t">安卓手机 · APK</div>
+        <div class="d">安装后桌面有图标，点开直接进游戏。</div>
+      </div>
+      <a class="btn btn-b" href="../../dl/android/mojin-android.apk" download>下载 .apk</a>
+    </div>
+    <div class="row">
+      <div>
+        <div class="t">iPhone / iPad / 其它手机</div>
+        <div class="d">直接用浏览器打开网页版；苹果设备可「添加到主屏幕」。</div>
+      </div>
+      <a class="btn btn-o" href="http://175.178.163.62/games/lezi/mojin/index.html" target="_blank" rel="noopener">打开网页版</a>
+    </div>
+  </div>
+
+  <div class="note">
+    网页版和客户端进的是同一个游戏，账号、仓库、好友都在云端，换设备接着玩。<br>
+    游戏本体在服务器上，官网这里只放入口和安装包，所以更新不用重新下载。
+  </div>
+</div>
+</body>
+</html>

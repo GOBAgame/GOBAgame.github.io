@@ -146,6 +146,15 @@ section{padding:56px 0}
 .empty h3{margin:0 0 6px;font-size:17px}
 .empty p{margin:0;color:var(--muted);font-size:14px}
 
+/* 文章卡片（2027-01-01 第一篇：乐子大乱斗 S2 开季） */
+.art{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:26px 28px;max-width:780px}
+.art .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:10px}
+.art .tag{color:var(--y);border:1px solid color-mix(in srgb,var(--y) 45%,transparent);border-radius:999px;padding:2px 10px;font-weight:700}
+.art h3{margin:0 0 14px;font-size:clamp(19px,2vw,24px);line-height:1.4;font-weight:900;letter-spacing:-.01em}
+.art p{margin:0 0 12px;color:var(--muted);font-size:15px;line-height:1.95}
+.art p:last-child{margin-bottom:0}
+@media (max-width:640px){.art{padding:20px 18px}.art p{font-size:14.5px}}
+
 /* 游戏卡片 */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
 .card{
@@ -273,14 +282,14 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--muted);f
       <h2>文章</h2>
       <div class="rule"></div>
     </div>
-    <div class="empty">
-      <div class="ico"><i></i></div>
-      <h3>还没有文章</h3>
-      <p>这里空着，等第一篇写出来。先去看看游戏？</p>
-      <div style="margin-top:18px">
-        <a class="btn btn-b" href="#games">去游戏区</a>
-      </div>
-    </div>
+    <article class="art">
+      <div class="meta"><span class="tag">乐子大乱斗</span><span>2027-01-01</span><span>S2 黄金狂潮 · 更新公告</span></div>
+      <h3>乐子大乱斗 S2「黄金狂潮」开季，摸金多了个「小偷模式」</h3>
+      <p>乐子大乱斗是我们做的一个网页小游戏合集，打开浏览器就能玩，不用下载。大厅里能开房间跟人打，也能自己练。</p>
+      <p>现在进的是第二赛季「黄金狂潮」，到 2 月 20 号结束。躲猫猫、对打每一局都算赛季积分，积分攒够了在左栏「S2」里领奖励，二十级封顶，有乐乐币，也有道具和装扮。赢了加 35，打完一局保底 20，一天最多算 400 分。</p>
+      <p>这次更新最值得玩的是摸金里的新玩法——小偷模式「夜闯小镇」。半夜进镇，六栋房子的门都没锁，屋里的电视、笔记本、音响、收音机都能顺走，一趟最多带十二件。街上有四个保安来回巡逻，进了他们视线前面的扇区，头顶的嫌疑条就往上走，走满就追你，被逮住身上的货全没。把东西带回南街的面包车出货，换到的二币直接进摸金账户。货卖完会重新摆回去，可以一直刷。</p>
+      <p>摸金的赛季也一起换到了「黄金狂潮」，S1 的赛季进度清零，仓库、二币、装备都不动。小偷模式在摸金大厅顶部就能进，电脑上推荐全屏玩。</p>
+    </article>
   </div>
 </section>
 
@@ -388,7 +397,7 @@ var GAMES = [
     if (window.innerWidth >= 820 && fine) { e.preventDefault(); location.href = pc; }
   });
   document.getElementById('nGames').textContent = GAMES.length;
-  document.getElementById('nArticles').textContent = '0';
+  document.getElementById('nArticles').textContent = '1';
 })();
 </script>
 </body>
